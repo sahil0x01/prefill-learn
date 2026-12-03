@@ -62,6 +62,8 @@ That's all a note needs: `title`, `summary` and `topic`. Everything else is opti
 
 Notes, widgets and projects share one id space. Two files can't have the same name across those three folders, even in different folders.
 
+All written content is human-written. The build checks links, types and formatting; it does not generate notes, glossary entries or project text.
+
 Use `.md` for plain text. Use `.mdx` when the page embeds a widget, since MDX allows `import` and components.
 
 ---
@@ -196,7 +198,7 @@ Steps may point at drafts. In dev they link normally; in the built site an unpub
 ## Search, glossary, bibliography, updates
 
 - **Search** at `/search/` is powered by Pagefind. `npm run build` writes the index; in dev the page falls back to filtering titles and summaries. The magnifier in the top bar opens it.
-- **Glossary** at `/glossary/` reads `src/data/glossary.ts`. Add a term when a note uses one without defining it.
+- **Glossary** at `/glossary/` reads `src/data/glossary.ts`. Terms are human-written; the page stays empty until you add them.
 - **Bibliography** at `/bibliography/` collects every `sources` entry, deduplicates by URL and links back to the citing pages.
 - **Updates** at `/updates/` and **RSS** at `/rss.xml` list entries that have a `date` in frontmatter.
 

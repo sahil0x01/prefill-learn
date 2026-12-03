@@ -17,41 +17,58 @@ for (const term of terms) {
 }
 ---
 
-<Base title="Glossary" pagefind="body">
+<Base title="Glossary" pagefind={terms.length > 0 ? 'body' : 'ignore'}>
   <header class="page-head">
     <span class="nf-label eyebrow"><PixelIcon name="glossary" size={1} /> Reference</span>
     <h1 class="h1">Glossary</h1>
-    <p class="lead">Definitions for the terms that show up across the notebook. {terms.length} entries.</p>
+    <p class="lead">
+      Definitions for the terms that show up across the notebook.
+      {terms.length > 0 && `${terms.length} ${terms.length === 1 ? 'entry' : 'entries'}.`}
+    </p>
   </header>
 
-  <nav class="letters" aria-label="Jump to a letter">
-    {[...groups.keys()].map((letter) => <a href={`#letter-${letter}`}>{letter}</a>)}
-  </nav>
+  {terms.length === 0 ? (
+    <p class="empty nf-pixel-inset">No glossary entries yet.</p>
+  ) : (
+    <>
+      <nav class="letters" aria-label="Jump to a letter">
+        {[...groups.keys()].map((letter) => <a href={`#letter-${letter}`}>{letter}</a>)}
+      </nav>
 
-  {[...groups].map(([letter, list]) => (
-    <section class="group" id={`letter-${letter}`}>
-      <h2 class="letter">{letter}</h2>
-      <dl class="terms">
-        {list.map((t) => (
-          <div class="term" id={`term-${slug(t.term)}`}>
-            <dt>{t.term}</dt>
-            <dd>
-              {t.definition}
-              {t.aliases && t.aliases.length > 0 && (
-                <span class="aliases">Also: {t.aliases.join(', ')}.</span>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  ))}
+      {[...groups].map(([letter, list]) => (
+        <section class="group" id={`letter-${letter}`}>
+          <h2 class="letter">{letter}</h2>
+          <dl class="terms">
+            {list.map((t) => (
+              <div class="term" id={`term-${slug(t.term)}`}>
+                <dt>{t.term}</dt>
+                <dd>
+                  {t.definition}
+                  {t.aliases && t.aliases.length > 0 && (
+                    <span class="aliases">Also: {t.aliases.join(', ')}.</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+    </>
+  )}
 </Base>
 
 <style>
   .page-head { text-align: center; margin-bottom: 2.5rem; }
   .eyebrow { display: inline-flex; gap: 0.5rem; align-items: center; margin-bottom: 1.75rem; }
   .lead { margin: 1rem auto 0; max-width: 34rem; }
+  .empty {
+    margin: 0;
+    padding: 1.25rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--nf-fg-muted);
+  }
+
   .letters {
     display: flex;
     flex-wrap: wrap;
@@ -74,9 +91,9 @@ for (const term of terms) {
   .group { padding: 1.5rem 0 1rem; border-bottom: var(--nf-px) solid var(--nf-border); }
   .group:last-child { border-bottom: 0; }
   .letter {
-    font-family: var(--font-pixel);
+    font-family: var(--font-serif);
     font-size: 2rem;
-    font-weight: 500;
+    font-weight: 450;
     margin: 0 0 1rem;
     color: var(--nf-fg-muted);
   }
