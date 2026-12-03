@@ -16,8 +16,14 @@ const linkable = {
   tags: z.array(z.string()).default([]),
   requires: z.array(z.string()).default([]),
   related: z.array(z.string()).default([]),
+  /** External references, rendered as a bibliography at the bottom. */
+  sources: z
+    .array(z.object({ title: z.string(), url: z.url() }))
+    .default([]),
   /** Set when the entry depends on hardware, versions or benchmarks that go stale. */
   verified: z.coerce.date().optional(),
+  /** Publish/update date. Drives the Updates page and RSS. */
+  date: z.coerce.date().optional(),
   draft: z.boolean().default(false),
 };
 

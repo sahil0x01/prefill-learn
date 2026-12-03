@@ -7,7 +7,8 @@ Source: https://github.com/sahil0x01/prefill-learn. Spotted a mistake? Open an i
 ```bash
 npm install      # once
 npm run dev      # http://localhost:4321, reloads as you edit
-npm run build    # checks every link and every frontmatter field
+npm run build    # checks links/frontmatter, builds the site and the Pagefind index
+npm run preview  # builds, then serves the production output locally
 npm run deploy   # build + upload to Cloudflare (run `npx wrangler login` once first)
 ```
 
@@ -46,7 +47,7 @@ During prefill the model runs every prompt token through the network at once...
 
 **4. Check it.** With `npm run dev` running, open http://localhost:4321. The note appears in the index as `1.1`. Run `npm run build` before you commit. It fails with a clear message if anything is wrong.
 
-That's all a note needs: `title`, `summary` and `topic`. Everything else is optional.
+That's all a note needs: `title`, `summary` and `topic`. Everything else is optional. When a note draws on external work, add `sources`; the entries render as a linked bibliography at the bottom. Add `date:` when you publish if you want the note to appear in Updates and RSS.
 
 ---
 
@@ -54,7 +55,7 @@ That's all a note needs: `title`, `summary` and `topic`. Everything else is opti
 
 | Kind | Folder | File | URL | Use it for |
 |---|---|---|---|---|
-| **Note** | `src/content/notes/` | `.md` or `.mdx` | `/notes/<id>/` | One idea. Usually 50–400 words. |
+| **Note** | `src/content/notes/` | `.md` or `.mdx` | `/notes/<id>/` | One idea. Usually 400–1500 words; atomic in scope, not length. |
 | **Widget** | `src/content/widgets/` | `.mdx` | `/widgets/<id>/` | A calculator or interactive tool, on its own page. |
 | **Project** | `src/content/projects/` | `.md` or `.mdx` | `/projects/<id>/` | A long, hands-on build guide. |
 | **Path** | `src/content/paths/` | `.yaml` | `/paths/<id>/` | An ordered route through existing entries. |
@@ -77,7 +78,9 @@ Notes, widgets and projects all accept these fields:
 | `order` | no | `2` | Position within the chapter. Entries without one come after, sorted by title. |
 | `requires` | no | `[prefill, decode]` | Prerequisites. Shown in a "Before this" box at the top, and as arrows in the graph. |
 | `related` | no | `[kv-cache-calculator]` | Shown in a "Related" list at the bottom. |
+| `sources` | no | `[{ title: "Attention Is All You Need", url: "https://arxiv.org/abs/1706.03762" }]` | Bibliography at the bottom. Link and cite, don't copy. |
 | `tags` | no | `[memory, attention]` | Shown in the page meta row. |
+| `date` | no | `2026-12-03` | Publish/update date. Drives the Updates page and RSS. |
 | `verified` | no | `2026-11-25` | The date you last checked numbers that go stale (GPU specs, library versions, benchmarks). Shown as "Verified Nov 25, 2026". |
 | `draft` | no | `true` | Shows in `npm run dev`, hidden from the built site. |
 
@@ -108,11 +111,14 @@ related: [kv-cache-calculator]   # "see also"
 
 From these, the site generates:
 
-- **"Linked from"** at the bottom of every page that something points to.
+- **"Before this"** at the top (`requires`) and **"Unlocks"** at the bottom (the entries that require this one).
+- **"Related"** and **"Linked from"** at the bottom of every page that something points to.
 - **Hover previews.** Hovering a link shows the target's title and summary.
 - **The graph** at `/graph/`. Solid arrows are `requires`, dotted lines are `[[links]]` and `related`.
 
-You can link to an entry before it has any text. Create the file with frontmatter and `draft: true`, and the link works in dev.
+Every entry also gets an automatic "On this page" list from its `##` and `###` headings, plus "Edit this page" and "Download source" links to its Markdown file on GitHub.
+
+You can link to an entry before it has any text. Create the file with frontmatter and `draft: true`, and the link works in dev. A published entry cannot link to a draft: the build stops and names the draft, so publish the target or remove the reference first.
 
 ---
 
@@ -132,97 +138,13 @@ $$
 
 ## Adding a widget
 
-A widget is a Preact component. It gets its own page and can be embedded in any `.mdx` note. Follow these steps in order.
+Widgets are optional. A widget is a Preact component with its own page, embedded in `.mdx` notes. When one needs shared data or pure formulas, put them next to the component in `src/components/widgets/` or `src/lib/`.
 
-**1. Put numbers in the data files, not in components.**
-GPU specs are in `src/data/hardware.ts` and model configs in `src/data/models.ts`. Add what you need there, with a `source` link and a `verified` date. Every widget reads from these files, so fixing a spec fixes it everywhere.
+1. Write the component, for example `src/components/widgets/MyWidget.tsx`.
+2. Give it a page at `src/content/widgets/my-widget.mdx` with `title`, `summary` and `topic`.
+3. Embed it with `<MyWidget client:load />` on its own page, or `<MyWidget client:visible />` inside a note.
 
-**2. Put formulas in `src/lib/inference.ts`.**
-Keep them as plain functions with no UI code. Some already exist: `kvBytesPerToken`, `weightBytes` and `formatBytes`.
-
-**3. Write the component** at `src/components/widgets/WeightMemory.tsx`. This template already has the pixel styling:
-
-```tsx
-import { useState } from 'preact/hooks';
-import { models, DTYPE_BYTES, type Dtype } from '../../data/models';
-import { weightBytes, formatBytes } from '../../lib/inference';
-import './widget.css';
-
-interface Props {
-  model?: string; // lets a note open the widget on its own example
-}
-
-export default function WeightMemory(props: Props) {
-  const [modelId, setModelId] = useState(props.model ?? models[0].id);
-  const [dtype, setDtype] = useState<Dtype>('bf16');
-  const m = models.find((x) => x.id === modelId)!;
-
-  return (
-    <div class="widget nf-pixel">
-      <div class="widget__bar">
-        <span class="nf-label">Weight memory</span>
-      </div>
-      <div class="widget__body">
-        <div class="widget__controls">
-          <label>
-            <span class="nf-label">Model</span>
-            <select value={modelId} onChange={(e) => setModelId(e.currentTarget.value)}>
-              {models.map((x) => <option value={x.id}>{x.name}</option>)}
-            </select>
-          </label>
-          <label>
-            <span class="nf-label">Dtype</span>
-            <select value={dtype} onChange={(e) => setDtype(e.currentTarget.value as Dtype)}>
-              {(['bf16', 'fp8', 'int4'] as Dtype[]).map((d) => <option value={d}>{d.toUpperCase()}</option>)}
-            </select>
-          </label>
-        </div>
-        <dl class="widget__stats nf-pixel-inset">
-          <div><dt class="nf-label">Weights</dt><dd>{formatBytes(weightBytes(m, DTYPE_BYTES[dtype]))}</dd></div>
-        </dl>
-      </div>
-    </div>
-  );
-}
-```
-
-These classes come from `widget.css`:
-
-| Class | Use |
-|---|---|
-| `widget nf-pixel` | Outer frame |
-| `widget__bar` | Title strip |
-| `widget__body` | Two columns on desktop, one on mobile |
-| `widget__controls` | Stacked inputs. `<select>` and `<input type="range">` are styled automatically |
-| `widget__stats nf-pixel-inset` | Grid of big numbers (`<dt>` label, `<dd>` value) |
-| `verdict verdict--ok` / `verdict--bad` | A one-line conclusion |
-| `widget__note` | Small print about assumptions |
-
-**4. Give it a page** at `src/content/widgets/weight-memory.mdx`:
-
-```mdx
----
-title: Weight Memory
-summary: How much GPU memory a model's weights take at each precision.
-topic: foundations
-verified: 2026-11-25
----
-import WeightMemory from '../../components/widgets/WeightMemory';
-
-<WeightMemory client:load />
-
-The formula is parameters × bytes per parameter.
-```
-
-**5. Embed it in notes.** Rename the note to `.mdx` if it's `.md`, then:
-
-```mdx
-import WeightMemory from '../../components/widgets/WeightMemory';
-
-<WeightMemory client:visible model="llama-3.1-70b" />
-```
-
-Use `client:load` on the widget's own page, where it's the main thing on screen. Use `client:visible` inside notes, so it only loads when scrolled into view. Without a `client:` directive the widget renders but doesn't respond to input.
+Without a `client:` directive the widget renders but does not respond to input. The earlier GPU/model seed data and calculator scaffolding were removed to keep the notebook notes-first; add data only when a widget needs it.
 
 ---
 
@@ -267,6 +189,17 @@ steps:
 
 Each step is the id of a note, widget or project, and one entry can sit on many paths. The path page shows which steps the reader has visited. The first two paths also become buttons on the home page.
 
+Steps may point at drafts. In dev they link normally; in the built site an unpublished step is shown as "Coming soon" until its entry is published, so a path can be written alongside the notes.
+
+---
+
+## Search, glossary, bibliography, updates
+
+- **Search** at `/search/` is powered by Pagefind. `npm run build` writes the index; in dev the page falls back to filtering titles and summaries. The magnifier in the top bar opens it.
+- **Glossary** at `/glossary/` reads `src/data/glossary.ts`. Add a term when a note uses one without defining it.
+- **Bibliography** at `/bibliography/` collects every `sources` entry, deduplicates by URL and links back to the citing pages.
+- **Updates** at `/updates/` and **RSS** at `/rss.xml` list entries that have a `date` in frontmatter.
+
 ---
 
 ## Before you commit
@@ -281,6 +214,7 @@ The build fails if anything is wrong. Common messages:
 |---|---|
 | `Broken wiki link [[x]] in ...` | No entry has the id `x`. Check the spelling, or create the file. |
 | `"a" requires unknown id "x"` (or `is related to`, `links to`) | Same: fix the id in `requires`, `related` or the `[[link]]`. |
+| `"a" links to "b", which is still a draft` | Publish `b`, or remove the reference from `a`. |
 | `Duplicate id "x"` | Two files share a name across notes, widgets and projects. Rename one. |
 | `"a" has unknown topic "x"` | The `topic` isn't in `src/data/topics.ts`. Add it there or fix the spelling. |
 | `does not match collection schema` … `summary: Required` | A required frontmatter field (`title`, `summary`, `topic`) is missing. |
@@ -320,15 +254,14 @@ src/
     paths/       reading routes (.yaml)
   data/
     topics.ts    chapters of the numbered index
-    hardware.ts  GPU specs, shared by all widgets
-    models.ts    model configs, shared by all widgets
+    glossary.ts  glossary terms
   lib/
-    inference.ts formulas used by widgets
-    graph.ts     builds links, backlinks, the index and the graph
+    graph.ts     links, backlinks, unlocks, the index and the graph
     remark-wikilinks.mjs  turns [[id]] into links and fails on broken ones
     sprites.ts   pixel icons as ASCII grids
-  components/
-    widgets/     widget components + widget.css
+  components/    Astro components; add widgets/ for optional Preact widgets
+  pages/
+    search.astro, glossary.astro, bibliography.astro, updates.astro, rss.xml.ts
   styles/
     nullfuse.css design tokens and pixel primitives
     global.css   site layout and typography
@@ -340,9 +273,10 @@ src/
 
 The layout follows Algebrica: a top bar with a menu drawer, a centered hero, a numbered "Knowledge base" index, and articles that end with their chapter's index. The look is nullfuse/ui, ported to plain CSS in `src/styles/nullfuse.css`:
 
-- Black and white tokens. Sun (yellow) is only for highlights, danger only for errors. No raw hex values.
+- Warm paper tokens: off-white paper, warm dark ink, muted warm borders. Sun (yellow) is only for highlights, danger only for errors. No raw hex values.
 - Notched pixel borders (`nf-pixel`, `nf-pixel-flat`, `nf-pixel-inset`). No border-radius and no blurred shadows.
-- EB Garamond for headings only (hero, page titles, article `##`), after Algebrica. This is Prefill's one departure from nullfuse. Geist for everything else, Geist Mono for labels. Never a pixel font.
+- EB Garamond for the article body and headings, after Algebrica. Geist for navigation and UI, Geist Mono for labels and code. Never a pixel font.
+- The paper feel comes from the warm palette, serif body, justified measure and generous paragraph spacing, not a texture image.
 - Sprite icons from ASCII grids in `src/lib/sprites.ts`, rendered by `PixelIcon.astro`.
 - Motion uses `steps()` only, and reduced-motion settings are respected.
 
@@ -355,4 +289,4 @@ By opening a pull request, you agree your contribution is released under the sam
 
 ## Adding server features later
 
-Every page is prerendered. For comments, feedback or search, add a route with `export const prerender = false`, plus the binding it needs (D1, KV) in `wrangler.jsonc`.
+Every page is prerendered. For comments or feedback, add a route with `export const prerender = false`, plus the binding it needs (D1, KV) in `wrangler.jsonc`. Search is already handled at build time by Pagefind.

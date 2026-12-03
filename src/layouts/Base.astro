@@ -13,22 +13,30 @@ interface Props {
   title?: string;
   description?: string;
   wide?: boolean;
+  /** Let Pagefind index this page's main content, or skip the page entirely. */
+  pagefind?: 'body' | 'ignore';
 }
 const {
   title,
   description = "What we're learning about building with AI, mostly how to run models fast and cheap. By Prefill.",
   wide = false,
+  pagefind,
 } = Astro.props;
 const fullTitle = title ? `${title} | Prefill Learn` : 'Prefill Learn';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ORG_URL = 'https://prefill.here';
 const REPO_URL = 'https://github.com/sahil0x01/prefill-learn';
 const browse = [
+  ['/search/', 'Search', 'search'],
   ['/notes/', 'Notes', 'note'],
   ['/widgets/', 'Widgets', 'widget'],
   ['/projects/', 'Projects', 'project'],
   ['/paths/', 'Paths', 'path'],
+  ['/glossary/', 'Glossary', 'glossary'],
+  ['/bibliography/', 'Bibliography', 'bibliography'],
+  ['/updates/', 'Updates', 'updates'],
   ['/graph/', 'The Graph', 'graph'],
+  ['/rss.xml', 'RSS', 'rss'],
 ] as const;
 const paths = await getCollection('paths');
 ---
@@ -47,6 +55,8 @@ const paths = await getCollection('paths');
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={title ? 'article' : 'website'} />
+    <link rel="alternate" type="application/rss+xml" title="Prefill Learn" href="/rss.xml" />
+    <slot name="head" />
     <script is:inline>
       try {
         const t = localStorage.getItem('prefill:theme');
@@ -56,19 +66,24 @@ const paths = await getCollection('paths');
     </script>
   </head>
   <body>
-    <header class="topbar">
+    <header class="topbar" data-pagefind-ignore>
       <button class="topbar__btn" id="menu-open" aria-label="Open menu" aria-controls="drawer" aria-expanded="false">
         <PixelIcon name="menu" size={2} />
       </button>
-      <a href="/" class="wordmark" aria-label="Prefill Learn home">prefill<span class="wordmark__sub">/learn</span><span class="nf-cursor" aria-hidden="true"></span></a>
-      <button class="topbar__btn" id="theme" aria-label="Toggle dark mode">
-        <PixelIcon name="moon" size={2} class="only-light" />
-        <PixelIcon name="sun" size={2} class="only-dark" />
-      </button>
+      <a href="/" class="wordmark">prefill<span class="wordmark__sub">/learn</span><span class="nf-cursor" aria-hidden="true"></span></a>
+      <div class="topbar__actions">
+        <a href="/search/" class="topbar__btn" aria-label="Search">
+          <PixelIcon name="search" size={2} />
+        </a>
+        <button class="topbar__btn" id="theme" aria-label="Toggle dark mode">
+          <PixelIcon name="moon" size={2} class="only-light" />
+          <PixelIcon name="sun" size={2} class="only-dark" />
+        </button>
+      </div>
     </header>
 
     <div class="scrim" id="scrim" hidden></div>
-    <aside class="drawer" id="drawer" aria-label="Site menu" hidden>
+    <aside class="drawer" id="drawer" aria-label="Site menu" hidden data-pagefind-ignore>
       <div class="drawer__head">
         <span class="nf-label">Menu</span>
         <button class="topbar__btn" id="menu-close" aria-label="Close menu"><PixelIcon name="cross" size={2} /></button>
@@ -102,11 +117,15 @@ const paths = await getCollection('paths');
       </p>
     </aside>
 
-    <main class:list={['wrap', { 'wrap--wide': wide }]}>
+    <main
+      class:list={['wrap', { 'wrap--wide': wide }]}
+      data-pagefind-body={pagefind === 'body' ? '' : undefined}
+      data-pagefind-ignore={pagefind === 'ignore' ? '' : undefined}
+    >
       <slot />
     </main>
 
-    <footer class="site-footer">
+    <footer class="site-footer" data-pagefind-ignore>
       <div class="wrap">
         <hr class="rule" />
         <nav class="site-footer__links">
@@ -119,13 +138,12 @@ const paths = await getCollection('paths');
           so if you spot a mistake you can fix it.
         </p>
         <p class="muted license">
-          Writing is <a class="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code is
-          <a class="link" href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a>. Reuse anything, just credit Prefill.
+          Writing is <a class="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code is <a class="link" href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a>. Reuse anything, just credit Prefill.
         </p>
       </div>
     </footer>
 
-    <div id="preview" class="nf-pixel" role="tooltip"></div>
+    <div id="preview" class="nf-pixel" role="tooltip" data-pagefind-ignore></div>
     {KINDS.map((k) => (
       <template id={`ico-${k}`}><PixelIcon name={KIND_SPRITE[k]} size={1} /></template>
     ))}
@@ -237,7 +255,7 @@ const paths = await getCollection('paths');
     color: var(--nf-fg);
   }
   .topbar__btn:hover { background: var(--nf-surface-2); }
-  #theme { justify-self: end; }
+  .topbar__actions { justify-self: end; display: flex; align-items: center; }
   .wordmark {
     font-family: var(--font-label);
     font-size: 0.9375rem;

@@ -6,7 +6,9 @@
 	"main": "@astrojs/cloudflare/entrypoints/server",
 	"assets": {
 		"directory": "./dist",
-		"binding": "ASSETS"
+		"binding": "ASSETS",
+		// Serve the built 404.html for paths that don't match an asset.
+		"not_found_handling": "404-page"
 	},
 	// Served at learn.prefill.here. The prefill.here zone must be on the same
 	// Cloudflare account that `wrangler whoami` shows. Cloudflare creates the

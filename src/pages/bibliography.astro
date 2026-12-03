@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import { getGraph } from '../lib/graph';
+
+interface Citation {
+  title: string;
+  url: string;
+}
+interface SourceEntry extends Citation {
+  cited: Citation[];
+}
+
+const { entries } = await getGraph();
+const byUrl = new Map<string, SourceEntry>();
+
+for (const entry of entries.values()) {
+  const entryUrl = `/${entry.collection}/${entry.id}/`;
+  for (const source of entry.data.sources) {
+    const existing = byUrl.get(source.url);
+    if (existing) {
+      if (!existing.cited.some((c) => c.url === entryUrl)) {
+        existing.cited.push({ title: entry.data.title, url: entryUrl });
+      }
+    } else {
+      byUrl.set(source.url, {
+        title: source.title,
+        url: source.url,
+        cited: [{ title: entry.data.title, url: entryUrl }],
+      });
+    }
+  }
+}
+
+const sources = [...byUrl.values()].sort((a, b) => a.title.localeCompare(b.title));
+for (const source of sources) source.cited.sort((a, b) => a.title.localeCompare(b.title));
+
+const host = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+---
+
+<Base title="Bibliography" pagefind="body">
+  <header class="page-head">
+    <span class="nf-label eyebrow"><PixelIcon name="bibliography" size={1} /> Reference</span>
+    <h1 class="h1">Bibliography</h1>
+    <p class="lead">
+      Every external source cited by a note, project or widget. {sources.length}
+      {sources.length === 1 ? ' reference' : ' references'}.
+    </p>
+  </header>
+
+  {sources.length === 0 && (
+    <p class="empty nf-pixel-inset">No sources yet. Add a `sources` list to a note and it will appear here.</p>
+  )}
+
+  <ol class="bib">
+    {sources.map((s) => (
+      <li>
+        <a class="bib__title" href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a>{' '}
+        <span class="bib__host nf-label">{host(s.url)}</span>{' '}
+        <span class="bib__cites">
+          Cited in
+          {s.cited.map((c, i) => (
+            <span>{i > 0 ? ', ' : ' '}<a href={c.url}>{c.title}</a></span>
+          ))}
+        </span>
+      </li>
+    ))}
+  </ol>
+</Base>
+
+<style>
+  .page-head { text-align: center; margin-bottom: 2.5rem; }
+  .eyebrow { display: inline-flex; gap: 0.5rem; align-items: center; margin-bottom: 1.75rem; }
+  .lead { margin: 1rem auto 0; max-width: 34rem; }
+  .empty {
+    margin: 0;
+    padding: 1.25rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--nf-fg-muted);
+  }
+  .bib { list-style: none; padding: 0; margin: 0; }
+  .bib li { padding: 1rem 0; border-top: var(--nf-px) solid var(--nf-border); }
+  .bib li:last-child { border-bottom: var(--nf-px) solid var(--nf-border); }
+  .bib__title {
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    text-decoration: underline;
+    text-decoration-thickness: var(--nf-px);
+    text-underline-offset: 3px;
+    text-decoration-color: var(--nf-border);
+  }
+  .bib__title:hover { background: var(--nf-sun); color: var(--nf-sun-fg); text-decoration-color: var(--nf-sun-fg); }
+  .bib__host { margin-left: 0.6rem; font-size: 0.625rem; }
+  .bib__cites { display: block; margin-top: 0.35rem; font-size: 0.8125rem; color: var(--nf-fg-muted); }
+  .bib__cites a { color: var(--nf-fg); }
+</style>

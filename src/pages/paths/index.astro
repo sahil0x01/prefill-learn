@@ -2,19 +2,28 @@
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import PixelIcon from '../../components/PixelIcon.astro';
+import { pathSteps } from '../../lib/graph';
 
 const paths = await getCollection('paths');
+const rows = await Promise.all(
+  paths.map(async (path) => {
+    const steps = await pathSteps(path.data.steps).catch((e: Error) => {
+      throw new Error(`Path "${path.id}": ${e.message}`);
+    });
+    return { path, available: steps.filter((s) => s.published).length };
+  }),
+);
 ---
 
-<Base title="Paths">
+<Base title="Paths" pagefind="ignore">
   <header class="page-head">
     <span class="nf-label eyebrow"><PixelIcon name="path" size={1} /> Explore</span>
     <h1 class="h1">Paths</h1>
     <p class="lead">Notes worth reading in order.</p>
   </header>
-  {paths.length === 0 && <p class="empty nf-pixel-inset">No paths yet.</p>}
+  {rows.length === 0 && <p class="empty nf-pixel-inset">No paths yet.</p>}
   <ol class="plist">
-    {paths.map((p, i) => (
+    {rows.map(({ path: p, available }, i) => (
       <li>
         <a href={`/paths/${p.id}/`} class="prow">
           <span class="prow__num">{i + 1}</span>
@@ -22,7 +31,11 @@ const paths = await getCollection('paths');
             <span class="prow__title">{p.data.title}</span>
             <span class="prow__sum">{p.data.summary}</span>
           </span>
-          <span class="nf-label">{p.data.steps.length} steps</span>
+          <span class="nf-label">
+            {available === p.data.steps.length
+              ? `${p.data.steps.length} ${p.data.steps.length === 1 ? 'step' : 'steps'}`
+              : `${available} of ${p.data.steps.length} available`}
+          </span>
         </a>
       </li>
     ))}

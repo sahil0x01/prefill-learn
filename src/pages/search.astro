@@ -1,0 +1,138 @@
+---
+import Base from '../layouts/Base.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+---
+
+<Base title="Search" pagefind="ignore">
+  {import.meta.env.PROD && (
+    <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  )}
+
+  <header class="page-head">
+    <span class="nf-label eyebrow"><PixelIcon name="search" size={1} /> Find</span>
+    <h1 class="h1">Search</h1>
+    <p class="lead">Notes, projects and reference pages, indexed at build time.</p>
+  </header>
+
+  {import.meta.env.PROD ? (
+    <>
+      <div class="search-ui">
+        <div id="search"></div>
+      </div>
+      <p class="hint nf-pixel-inset" id="search-hint" hidden>
+        The search index could not load. Rebuild the site with <code>npm run build</code>.
+      </p>
+      <script is:inline src="/pagefind/pagefind-ui.js"></script>
+      <script is:inline>
+        (() => {
+          const start = () => {
+            if (window.PagefindUI) {
+              new window.PagefindUI({
+                element: '#search',
+                showSubResults: true,
+                showImages: false,
+                resetStyles: false,
+                placeholder: 'Search notes, projects, glossary…',
+              });
+            } else {
+              const hint = document.getElementById('search-hint');
+              if (hint) hint.hidden = false;
+            }
+          };
+          if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', start);
+          } else {
+            start();
+          }
+        })();
+      </script>
+    </>
+  ) : (
+    <div class="dev-search">
+      <input
+        id="dev-search-input"
+        type="search"
+        placeholder="Filter titles and summaries…"
+        aria-label="Search titles and summaries"
+        autocomplete="off"
+      />
+      <p class="dev-search__count nf-label" id="dev-search-count"></p>
+      <ul id="dev-search-results"></ul>
+      <p class="hint nf-pixel-inset">
+        Preview search matches titles and summaries. Run <code>npm run build && npm run preview</code> for
+        full-text search.
+      </p>
+      <script is:inline>
+        (() => {
+          const input = document.getElementById('dev-search-input');
+          const list = document.getElementById('dev-search-results');
+          const count = document.getElementById('dev-search-count');
+          let entries;
+          const render = () => {
+            if (!entries) return;
+            const q = input.value.trim().toLowerCase();
+            const hits = Object.entries(entries)
+              .filter(([, p]) => !q || p.title.toLowerCase().includes(q) || p.summary.toLowerCase().includes(q))
+              .slice(0, 30);
+            list.replaceChildren();
+            for (const [id, p] of hits) {
+              const li = document.createElement('li');
+              const a = document.createElement('a');
+              a.href = `/${p.kind}/${id}/`;
+              a.textContent = p.title;
+              const s = document.createElement('span');
+              s.textContent = p.summary;
+              li.append(a, s);
+              list.append(li);
+            }
+            count.textContent = q
+              ? `${hits.length} ${hits.length === 1 ? 'match' : 'matches'}`
+              : `${Object.keys(entries).length} entries`;
+          };
+          fetch('/previews.json')
+            .then((r) => r.json())
+            .then((d) => {
+              entries = d;
+              render();
+            });
+          input.addEventListener('input', render);
+        })();
+      </script>
+    </div>
+  )}
+</Base>
+
+<style>
+  .page-head { text-align: center; margin-bottom: 2.5rem; }
+  .eyebrow { display: inline-flex; gap: 0.5rem; align-items: center; margin-bottom: 1.75rem; }
+  .lead { margin: 1rem auto 0; max-width: 34rem; }
+  .search-ui, .dev-search { max-width: 44rem; margin: 0 auto; }
+  .dev-search input {
+    width: 100%;
+    font: inherit;
+    font-size: 1rem;
+    color: var(--nf-fg);
+    background: var(--nf-bg);
+    border: 0;
+    border-radius: 0;
+    padding: 0.85rem 1rem;
+    margin: 2px;
+    box-shadow:
+      -2px 0 0 0 var(--nf-ink), 2px 0 0 0 var(--nf-ink),
+      0 -2px 0 0 var(--nf-ink), 0 2px 0 0 var(--nf-ink);
+  }
+  .dev-search__count { display: block; margin: 1rem 0 0; }
+  .dev-search ul { list-style: none; padding: 0; margin: 0.75rem 0 0; }
+  .dev-search li { padding: 0.8rem 0; border-top: var(--nf-px) solid var(--nf-border); }
+  .dev-search li:last-child { border-bottom: var(--nf-px) solid var(--nf-border); }
+  .dev-search li a { font-family: var(--font-serif); font-size: 1.2rem; }
+  .dev-search li span { display: block; color: var(--nf-fg-muted); font-size: 0.875rem; margin-top: 0.2rem; }
+  .hint {
+    margin: 1.5rem 0 0;
+    padding: 1rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--nf-fg-muted);
+  }
+  .hint code { font-family: var(--font-label); font-size: 0.8em; }
+</style>

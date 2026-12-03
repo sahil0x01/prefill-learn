@@ -11,7 +11,7 @@ const count = (k: string) => [...nodes.values()].filter((n) => n.kind === k).len
 const paths = await getCollection('paths');
 ---
 
-<Base>
+<Base pagefind="ignore">
   <section class="hero">
     <h1 class="display">Every token <span class="nf-swash">counts</span></h1>
     <p class="hero__sub muted">What we're learning about building with AI, mostly how to run models fast and cheap.</p>
@@ -72,7 +72,15 @@ const paths = await getCollection('paths');
   .hero { text-align: center; }
   .hero .display { margin-top: 1rem; }
   .hero__sub { margin: 1.25rem auto 2.5rem; font-size: 0.9375rem; line-height: 1.55; }
-  .about { max-width: 34rem; margin: 2.5rem auto 0; text-align: center; font-size: 0.9375rem; line-height: 1.65; color: var(--nf-fg-muted); }
+  .about {
+    max-width: 36rem;
+    margin: 2.5rem auto 0;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    color: var(--nf-fg-muted);
+  }
   .start { text-align: center; margin-top: 2.5rem; }
   .segmented { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
   .start__note { font-size: 0.8125rem; margin: 1.5rem 0 0; }

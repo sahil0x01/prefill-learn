@@ -4,7 +4,7 @@ import Base from '../../layouts/Base.astro';
 import EntryList from '../../components/EntryList.astro';
 import TopicIndex from '../../components/TopicIndex.astro';
 import PixelIcon from '../../components/PixelIcon.astro';
-import { getGraph, outgoing, backlinks, KIND_LABEL, type Entry } from '../../lib/graph';
+import { getGraph, outgoing, backlinks, unlocks, KIND_LABEL, type Entry } from '../../lib/graph';
 import { KIND_SPRITE } from '../../lib/sprites';
 import { topicTitle } from '../../data/topics';
 
@@ -17,28 +17,40 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props as { entry: Entry };
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
 const { requires, related } = await outgoing(entry.id);
-const linkedFrom = await backlinks(entry.id);
+const unlocked = await unlocks(entry.id);
+const linkedFrom = (await backlinks(entry.id)).filter((n) => !unlocked.some((u) => u.id === n.id));
 const { data } = entry;
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const words = (entry.body ?? '').split(/\s+/).filter(Boolean).length;
 const minutes = Math.max(1, Math.round(words / 220));
-const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
+const fmt = (d: Date) =>
+  d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit', timeZone: 'UTC' });
+
+const filePath = entry.filePath?.includes('/src/content/')
+  ? `src/content/${entry.filePath.split('/src/content/')[1]}`
+  : entry.filePath;
+const editUrl = filePath ? `https://github.com/sahil0x01/prefill-learn/edit/main/${filePath}` : null;
+const rawUrl = filePath
+  ? `https://raw.githubusercontent.com/sahil0x01/prefill-learn/main/${filePath}`
+  : null;
 ---
 
-<Base title={data.title} description={data.summary} wide={entry.collection === 'widgets'}>
+<Base title={data.title} description={data.summary} wide={entry.collection === 'widgets'} pagefind="body">
   <article class:list={['entry', `entry--${entry.collection}`]}>
     <header class="entry__head">
       <a href={`/${entry.collection}/`} class="nf-label entry__eyebrow">
         <PixelIcon name={KIND_SPRITE[entry.collection]} size={1} />
         {KIND_LABEL[entry.collection]} · {topicTitle(data.topic)}
       </a>
-      <h1 class="h1">{data.title}</h1>
+      <h1 class="h1" data-pagefind-meta="title">{data.title}</h1>
       <p class="lead entry__lede">{data.summary}</p>
       <p class="entry__meta">
         {entry.collection === 'projects' && 'level' in data && <span>{data.level}</span>}
         {entry.collection === 'projects' && 'time' in data && data.time && <span>{data.time}</span>}
         {entry.collection !== 'widgets' && <span>{minutes} min read</span>}
+        {data.date && <span>Updated {fmt(data.date)}</span>}
         {data.verified && <span title="Hardware and version-dependent numbers on this page were last checked on this date">Verified {fmt(data.verified)}</span>}
         {data.tags.map((t) => <span class="tag">#{t}</span>)}
       </p>
@@ -54,16 +66,55 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
       )}
     </header>
 
+    {toc.length >= 2 && (
+      <nav class="toc" aria-label="On this page" data-pagefind-ignore>
+        <span class="nf-label">On this page</span>
+        <ol>
+          {toc.map((h) => (
+            <li class:list={{ toc__sub: h.depth === 3 }}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )}
+
     <div class="prose">
       <Content />
     </div>
 
-    {(related.length > 0 || linkedFrom.length > 0) && (
-      <footer class="connections">
+    {(editUrl || rawUrl) && (
+      <p class="edit-links" data-pagefind-ignore>
+        {editUrl && <a href={editUrl} class="link" target="_blank" rel="noopener noreferrer">Edit this page</a>}
+        {editUrl && rawUrl && <span aria-hidden="true">·</span>}
+        {rawUrl && <a href={rawUrl} class="link" target="_blank" rel="noopener noreferrer">Download source</a>}
+      </p>
+    )}
+
+    {(unlocked.length > 0 || related.length > 0 || data.sources.length > 0 || linkedFrom.length > 0) && (
+      <footer class="connections" data-pagefind-ignore>
+        {unlocked.length > 0 && (
+          <section>
+            <h2 class="nf-label">Unlocks</h2>
+            <EntryList items={unlocked} />
+          </section>
+        )}
         {related.length > 0 && (
           <section>
             <h2 class="nf-label">Related</h2>
             <EntryList items={related} />
+          </section>
+        )}
+        {data.sources.length > 0 && (
+          <section>
+            <h2 class="nf-label">Sources</h2>
+            <ol class="sources">
+              {data.sources.map((s) => (
+                <li>
+                  <a href={s.url} class="link" target="_blank" rel="noopener noreferrer">{s.title}</a>
+                </li>
+              ))}
+            </ol>
           </section>
         )}
         {linkedFrom.length > 0 && (
@@ -76,7 +127,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
     )}
   </article>
 
-  <aside class="chapter-nav" aria-label="Chapter index">
+  <aside class="chapter-nav" aria-label="Chapter index" data-pagefind-ignore>
     <hr class="rule" />
     <TopicIndex current={entry.id} />
   </aside>
@@ -92,7 +143,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
     margin-bottom: 2.75rem;
   }
   .entry__eyebrow:hover { color: var(--nf-fg); }
-  .entry__lede { margin: 1rem 0 0; }
+  .entry__lede { margin: 1rem 0 0; font-size: 1.25rem; }
   .entry__meta {
     display: flex;
     flex-wrap: wrap;
@@ -112,6 +163,26 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
   }
   .requires__list { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-weight: 550; }
   .entry__head { margin-bottom: 3.5rem; }
+  .toc {
+    margin: 0 0 3rem;
+    padding-top: 1rem;
+    border-top: var(--nf-px) solid var(--nf-border);
+  }
+  .toc > .nf-label { display: block; margin-bottom: 0.7rem; }
+  .toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; font-size: 0.9rem; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .toc .toc__sub { padding-left: 1.1rem; color: var(--nf-fg-muted); }
+  .edit-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    margin: 2.5rem 0 0;
+    font-size: 0.8125rem;
+    color: var(--nf-fg-muted);
+  }
   .connections { margin-top: 4.5rem; display: grid; gap: 2.5rem; }
   .connections h2 { margin: 0 0 0.5rem; }
+  .sources { margin: 0; padding-left: 1.35rem; display: grid; gap: 0.35rem; font-size: 0.9375rem; }
+  .sources li::marker { color: var(--nf-fg-subtle); font-family: var(--font-label); font-size: 0.75rem; }
 </style>

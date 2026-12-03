@@ -31,3 +31,6 @@ pnpm-debug.log*
 
 # local editor/agent tooling
 .claude/
+
+# private roadmap
+roadmap.md

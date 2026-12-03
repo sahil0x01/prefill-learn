@@ -2,7 +2,7 @@
 @import './nullfuse.css';
 
 :root {
-  --measure: 42rem;
+  --measure: 44rem;
   --gutter: 16px;
   --header-h: 52px;
 }
@@ -52,7 +52,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 }
 /* The highlight band is tuned for Geist; nudge it for Garamond's lower x-height. */
 .display .nf-swash, .h1 .nf-swash { background-size: 100% 0.82em; background-position: 0 0.24em; padding: 0 0.1em; }
-.lead { font-size: 1.0625rem; line-height: 1.55; color: var(--nf-fg-muted); }
+.lead { font-family: var(--font-serif); font-size: 1.125rem; line-height: 1.55; color: var(--nf-fg-muted); }
 
 /* ── links ────────────────────────────────────────────── */
 .prose a, .link {
@@ -65,23 +65,34 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .prose a.wikilink { text-decoration-style: dotted; text-decoration-color: var(--nf-fg-subtle); }
 
 /* ── prose (article body) ─────────────────────────────── */
-.prose { font-size: 1.0625rem; line-height: 1.72; }
+.prose {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.68;
+}
 .prose > :first-child { margin-top: 0; }
-.prose p { margin: 0 0 1.15em; }
+.prose p { margin: 0 0 1.35em; }
 @media (min-width: 640px) {
   .prose p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
 }
 .prose h2 {
-  font-size: 1.75rem;
+  font-size: 1.8rem;
   letter-spacing: -0.01em;
   line-height: 1.15;
   margin: 2.2em 0 0.6em;
 }
-.prose h3 { font-size: 1.0625rem; font-weight: 600; margin: 2em 0 0.5em; }
-.prose ul, .prose ol { padding-left: 1.25em; margin: 0 0 1.15em; }
-.prose li { margin: 0.25em 0; }
+.prose h3 {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.25;
+  margin: 2em 0 0.5em;
+}
+.prose ul, .prose ol { padding-left: 1.25em; margin: 0 0 1.35em; }
+.prose li { margin: 0.3em 0; }
 .prose ul { list-style: square; }
 .prose strong { font-weight: 650; }
+.prose :is(h2, h3) { scroll-margin-top: calc(var(--header-h) + 16px); }
 .prose blockquote {
   margin: 1.75em 0;
   padding: 0.9rem 1.1rem;
@@ -105,7 +116,30 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   background: var(--nf-surface) !important;
   margin: 1.5em 0;
 }
-.prose table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 1.5em 0; }
+/* Dual Shiki themes: keep the panel neutral and swap token colors with the theme. */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light) !important;
+  font-style: var(--shiki-light-font-style) !important;
+  font-weight: var(--shiki-light-font-weight) !important;
+  text-decoration: var(--shiki-light-text-decoration) !important;
+}
+.astro-code { background-color: var(--nf-surface) !important; }
+.dark .astro-code,
+.dark .astro-code span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style) !important;
+  font-weight: var(--shiki-dark-font-weight) !important;
+  text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+.dark .astro-code { background-color: var(--nf-surface) !important; }
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  margin: 1.5em 0;
+}
 .prose th, .prose td { border-bottom: var(--nf-px) solid var(--nf-border); padding: 0.45rem 0.6rem; text-align: left; }
 .prose th { font-family: var(--font-label); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--nf-fg-subtle); border-bottom-color: var(--nf-ink); }
 .katex { font-size: 1.08em; }
@@ -131,6 +165,32 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   transition: transform var(--nf-dur-instant) steps(2, end);
 }
 .btn--primary { background: var(--nf-accent); color: var(--nf-accent-fg); }
+
+/* ── Pagefind ─────────────────────────────────────────── */
+.search-ui {
+  --pagefind-ui-scale: 0.9;
+  --pagefind-ui-primary: var(--nf-ink);
+  --pagefind-ui-text: var(--nf-fg);
+  --pagefind-ui-background: var(--nf-bg);
+  --pagefind-ui-border: var(--nf-border);
+  --pagefind-ui-tag: var(--nf-surface-2);
+  --pagefind-ui-border-radius: 0;
+  --pagefind-ui-border-width: 2px;
+  --pagefind-ui-font: var(--font-sans);
+}
+.search-ui .pagefind-ui__search-input {
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}
+.search-ui .pagefind-ui__result-link { color: var(--nf-fg); }
+.search-ui .pagefind-ui__result-excerpt {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.search-ui .pagefind-ui__result-title { font-family: var(--font-serif); }
+.search-ui .pagefind-ui__button { border-radius: 0; }
 
 /* ── hover preview ────────────────────────────────────── */
 #preview {

@@ -20,7 +20,7 @@ const { nodes } = await getGraph();
 const items = [...nodes.values()].filter((n) => n.kind === kind).sort((a, b) => a.title.localeCompare(b.title));
 ---
 
-<Base title={title}>
+<Base title={title} pagefind="ignore">
   <header class="page-head">
     <span class="nf-label eyebrow"><PixelIcon name={KIND_SPRITE[kind]} size={1} /> Explore</span>
     <h1 class="h1">{title}</h1>

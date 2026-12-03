@@ -11,7 +11,7 @@ const data = {
 };
 ---
 
-<Base title="The Graph" wide>
+<Base title="The Graph" wide pagefind="ignore">
   <header class="page-head">
     <span class="nf-label eyebrow"><PixelIcon name="graph" size={1} /> Explore</span>
     <h1 class="h1">The Graph</h1>
@@ -22,7 +22,7 @@ const data = {
       <span><i class="k k--notes"></i> Note</span>
       <span><i class="k k--widgets"></i> Widget</span>
       <span><i class="k k--projects"></i> Project</span>
-      <span>{data.nodes.length} entries · {data.edges.length} links</span>
+      <span>{`${data.nodes.length} ${data.nodes.length === 1 ? 'entry' : 'entries'} · ${data.edges.length} ${data.edges.length === 1 ? 'link' : 'links'}`}</span>
     </p>
   </header>
   <GraphView client:only="preact" data={data} />

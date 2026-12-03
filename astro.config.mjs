@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import cloudflare from '@astrojs/cloudflare';
 import mdx from '@astrojs/mdx';
 import preact from '@astrojs/preact';
@@ -31,7 +32,14 @@ export default defineConfig({
     environments: { ssr: { optimizeDeps: { include: PREACT_DEPS } } },
   },
   markdown: {
-    remarkPlugins: [remarkMath, remarkWikiLinks],
-    rehypePlugins: [rehypeKatex],
+    // Light and dark token sets; global.css applies the right one via `.dark`.
+    shikiConfig: {
+      themes: { light: 'github-light-high-contrast', dark: 'github-dark' },
+      defaultColor: false,
+    },
+    processor: unified({
+      remarkPlugins: [remarkMath, remarkWikiLinks],
+      rehypePlugins: [rehypeKatex],
+    }),
   },
 });

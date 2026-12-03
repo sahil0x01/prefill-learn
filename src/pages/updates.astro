@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import { getGraph, KIND_LABEL } from '../lib/graph';
+
+const { entries } = await getGraph();
+const items = [...entries.values()]
+  .filter((entry) => entry.data.date)
+  .sort((a, b) => +b.data.date! - +a.data.date!);
+
+const fmt = (d: Date) =>
+  d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit', timeZone: 'UTC' });
+---
+
+<Base title="Updates" pagefind="ignore">
+  <header class="page-head">
+    <span class="nf-label eyebrow"><PixelIcon name="updates" size={1} /> Notebook</span>
+    <h1 class="h1">Updates</h1>
+    <p class="lead">New and revised entries, newest first.</p>
+    <p class="rss"><a class="link" href="/rss.xml">Subscribe via RSS</a></p>
+  </header>
+
+  {items.length === 0 && (
+    <p class="empty nf-pixel-inset">
+      No dated entries yet. Add <code>date: 2026-12-03</code> to a note’s frontmatter when you publish it.
+    </p>
+  )}
+
+  <ol class="feed">
+    {items.map((entry) => (
+      <li>
+        <div class="feed__meta">
+          <time datetime={entry.data.date!.toISOString()}>{fmt(entry.data.date!)}</time>
+          <span class="nf-label">{KIND_LABEL[entry.collection]}</span>
+        </div>
+        <a class="feed__title" href={`/${entry.collection}/${entry.id}/`}>{entry.data.title}</a>
+        <p class="feed__sum">{entry.data.summary}</p>
+      </li>
+    ))}
+  </ol>
+</Base>
+
+<style>
+  .page-head { text-align: center; margin-bottom: 2.5rem; }
+  .eyebrow { display: inline-flex; gap: 0.5rem; align-items: center; margin-bottom: 1.75rem; }
+  .lead { margin: 1rem auto 0; max-width: 34rem; }
+  .rss { margin: 1rem 0 0; font-size: 0.8125rem; }
+  .empty {
+    margin: 0;
+    padding: 1.25rem;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--nf-fg-muted);
+  }
+  .empty code { font-family: var(--font-label); font-size: 0.8em; }
+  .feed { list-style: none; padding: 0; margin: 0; }
+  .feed li { padding: 1.1rem 0; border-top: var(--nf-px) solid var(--nf-border); }
+  .feed li:last-child { border-bottom: var(--nf-px) solid var(--nf-border); }
+  .feed__meta { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.35rem; }
+  .feed__meta time { font-family: var(--font-label); font-size: 0.6875rem; color: var(--nf-fg-subtle); }
+  .feed__title { font-family: var(--font-serif); font-size: 1.35rem; font-weight: 500; }
+  .feed__title:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .feed__sum { margin: 0.25rem 0 0; color: var(--nf-fg-muted); font-size: 0.9rem; }
+</style>
