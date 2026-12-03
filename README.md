@@ -78,9 +78,9 @@ Notes, widgets and projects all accept these fields:
 | `summary` | yes | `Stored keys and values for past tokens.` | One sentence. Shown under the title, in lists, in hover previews and in the graph. |
 | `topic` | yes | `foundations` | Chapter in the index. Must be an `id` from `src/data/topics.ts`. |
 | `order` | no | `2` | Position within the chapter. Entries without one come after, sorted by title. |
-| `requires` | no | `[prefill, decode]` | Prerequisites. Shown in a "Before this" box at the top, and as arrows in the graph. |
+| `requires` | no | `[prefill, decode]` | Prerequisites. Shown in a "Prerequisites" box at the top, and as arrows in the graph. |
 | `related` | no | `[kv-cache-calculator]` | Shown in a "Related" list at the bottom. |
-| `sources` | no | `[{ title: "Attention Is All You Need", url: "https://arxiv.org/abs/1706.03762" }]` | Bibliography at the bottom. Link and cite, don't copy. |
+| `sources` | no | `[{ title: "Attention Is All You Need", url: "https://arxiv.org/abs/1706.03762" }]` | Inline references, also collected on the Bibliography page. Link and cite, don't copy. |
 | `tags` | no | `[memory, attention]` | Shown in the page meta row. |
 | `date` | no | `2026-12-03` | Publish/update date. Drives the Updates page and RSS. |
 | `verified` | no | `2026-11-25` | The date you last checked numbers that go stale (GPU specs, library versions, benchmarks). Shown as "Verified Nov 25, 2026". |
@@ -113,9 +113,10 @@ related: [kv-cache-calculator]   # "see also"
 
 From these, the site generates:
 
-- **"Before this"** at the top (`requires`) and **"Unlocks"** at the bottom (the entries that require this one).
-- **"Related"** and **"Linked from"** at the bottom of every page that something points to.
+- **"Prerequisites"** at the top (`requires`) and **"Next"** at the bottom (the entries that require this one).
+- **"Related"**, **"Linked from"** and **"References"** in the compact Connections block at the bottom.
 - **Hover previews.** Hovering a link shows the target's title and summary.
+- **A local graph** beside every entry, showing its one-hop links. It is a sticky rail on wide screens and a corner panel on small ones.
 - **The graph** at `/graph/`. Solid arrows are `requires`, dotted lines are `[[links]]` and `related`.
 
 Every entry also gets an automatic "On this page" list from its `##` and `###` headings, plus "Edit this page" and "Download source" links to its Markdown file on GitHub.

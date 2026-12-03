@@ -146,6 +146,48 @@ export async function unlocks(id: string) {
     .sort((a, b) => a.title.localeCompare(b.title));
 }
 
+export interface LocalNeighbor {
+  node: GraphNode;
+  type: EdgeType;
+}
+
+export interface LocalGraphData {
+  current: GraphNode;
+  neighbors: LocalNeighbor[];
+  total: number;
+}
+
+const RELATION_RANK: Record<EdgeType, number> = { requires: 0, related: 1, mentions: 2 };
+
+/** One-hop neighborhood for the local graph panel. */
+export async function localGraph(id: string, limit = 6): Promise<LocalGraphData> {
+  const g = await getGraph();
+  const current = g.nodes.get(id);
+  if (!current) throw new Error(`Unknown id "${id}"`);
+
+  const found = new Map<string, EdgeType>();
+  for (const edge of g.edges) {
+    if (edge.from !== id && edge.to !== id) continue;
+    const other = edge.from === id ? edge.to : edge.from;
+    if (other === id) continue;
+    const previous = found.get(other);
+    if (!previous || RELATION_RANK[edge.type] < RELATION_RANK[previous]) {
+      found.set(other, edge.type);
+    }
+  }
+
+  const total = found.size;
+  const neighbors = [...found.entries()]
+    .map(([nid, type]) => ({ node: g.nodes.get(nid)!, type }))
+    .sort(
+      (a, b) =>
+        RELATION_RANK[a.type] - RELATION_RANK[b.type] || a.node.title.localeCompare(b.node.title),
+    )
+    .slice(0, limit);
+
+  return { current, neighbors, total };
+}
+
 export async function resolve(id: string) {
   const g = await getGraph();
   const node = g.nodes.get(id);
