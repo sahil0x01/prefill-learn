@@ -275,8 +275,8 @@ The layout follows Algebrica: a top bar with a menu drawer, a centered hero, a n
 
 - Warm paper tokens: off-white paper, warm dark ink, muted warm borders. Sun (yellow) is only for highlights, danger only for errors. No raw hex values.
 - Notched pixel borders (`nf-pixel`, `nf-pixel-flat`, `nf-pixel-inset`). No border-radius and no blurred shadows.
-- EB Garamond for the article body and headings, after Algebrica. Geist for navigation and UI, Geist Mono for labels and code. Never a pixel font.
-- The paper feel comes from the warm palette, serif body, justified measure and generous paragraph spacing, not a texture image.
+- EB Garamond for display headings and leads, after Algebrica. IBM Plex Sans for article and reference prose — engineered and screen-readable. Geist for navigation and UI, Geist Mono for labels and code.
+- The paper feel comes from the warm palette, editorial headings, technical body and generous spacing, not a texture image.
 - Sprite icons from ASCII grids in `src/lib/sprites.ts`, rendered by `PixelIcon.astro`.
 - Motion uses `steps()` only, and reduced-motion settings are respected.
 
