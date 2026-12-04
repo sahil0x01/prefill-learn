@@ -1,0 +1,60 @@
+---
+import Base from '../../layouts/Base.astro';
+import PixelIcon from '../../components/PixelIcon.astro';
+import { subjectSummaries } from '../../lib/curriculum';
+import type { SpriteName } from '../../lib/sprites';
+
+const summaries = await subjectSummaries();
+---
+
+<Base title="Subjects" pagefind="ignore" wide>
+  <header class="page-head">
+    <h1 class="h1">Subjects</h1>
+    <p class="lead">
+      Each subject is a set of courses, notes and hands-on labs. The field guide starts with
+      inference; another shelf is added only when it has something to teach.
+    </p>
+  </header>
+
+  <ol class="subject-list">
+    {summaries.map(({ subject, courses, lessons }) => (
+      <li>
+        <a href={`/subjects/${subject.id}/`} class="subject-row card3d" data-subject={subject.id}>
+          <span class="subject-row__icon"><PixelIcon name={subject.sprite as SpriteName} size={3} /></span>
+          <span class="subject-row__body">
+            <span class="subject-row__title">{subject.title}</span>
+            <span class="subject-row__blurb">{subject.blurb}</span>
+          </span>
+          <span class="subject-row__meta nf-label">
+            {courses.length} {courses.length === 1 ? 'course' : 'courses'} ·{' '}
+            {lessons} {lessons === 1 ? 'lesson' : 'lessons'}
+          </span>
+          <span class="subject-row__arrow"><PixelIcon name="arrow" size={2} /></span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</Base>
+
+<style>
+  .subject-list { list-style: none; padding: 0; margin: 0; }
+  .subject-list li { margin-bottom: 10px; }
+  .subject-row {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    padding: 1rem 1.1rem;
+    text-decoration: none;
+  }
+  .subject-row__icon { color: var(--nf-ink); display: flex; align-items: center; }
+  .subject-row__title { display: block; font-family: var(--font-display); font-size: 1.6rem; font-weight: 500; line-height: 1.1; }
+  .subject-row__blurb { display: block; margin-top: 0.2rem; font-size: 0.875rem; line-height: 1.5; color: var(--nf-fg-muted); }
+  .subject-row__meta { color: var(--nf-fg-subtle); white-space: nowrap; }
+  .subject-row__arrow { color: var(--nf-fg-subtle); display: flex; align-items: center; transition: transform var(--nf-dur-fast) steps(3, end); }
+  .subject-row:hover .subject-row__arrow { transform: translateX(4px); color: var(--nf-fg); }
+  @media (max-width: 700px) {
+    .subject-row { grid-template-columns: 2.5rem minmax(0, 1fr) auto; }
+    .subject-row__meta { grid-column: 2 / -1; white-space: normal; }
+  }
+</style>

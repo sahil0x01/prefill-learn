@@ -35,8 +35,9 @@
 
   --font-sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, sans-serif;
   --font-label: 'Geist Mono Variable', 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  /* Prefill's one departure from nullfuse: a serif for headings only, after Algebrica. */
+  /* Prefill's one departure from nullfuse: a serif for leads and a pixel face for display. */
   --font-serif: 'EB Garamond Variable', 'EB Garamond', Garamond, 'Times New Roman', serif;
+  --font-display: var(--font-serif);
   /* Long-form technical prose: engineering clarity, not a pixel face. */
   --font-content: 'IBM Plex Sans Variable', 'IBM Plex Sans', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 }

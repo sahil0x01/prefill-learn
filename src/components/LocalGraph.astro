@@ -7,11 +7,11 @@ interface Props {
 }
 const { current, neighbors, total } = Astro.props.data;
 
-const W = 260;
-const H = 220;
+const W = 300;
+const H = 250;
 const cx = W / 2;
-const cy = 108;
-const radius = 72;
+const cy = 118;
+const radius = 86;
 
 const points = neighbors.map((neighbor, i) => {
   const angle = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(neighbors.length, 1);
@@ -22,9 +22,13 @@ const points = neighbors.map((neighbor, i) => {
   };
 });
 
-const short = (text: string, max = 15) =>
+const short = (text: string, max = 14) =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-const labelY = (y: number) => (y < cy - 12 ? y - 10 : y + 16);
+const label = (p: { x: number; y: number }) => {
+  const dy = p.y - cy;
+  // Side nodes put their label above the wire so the centre label stays clear.
+  return { x: p.x, y: Math.abs(dy) < 10 || dy < 0 ? p.y - 10 : p.y + 16 };
+};
 const count = neighbors.length === total ? `${total} ${total === 1 ? 'link' : 'links'}` : `${neighbors.length}/${total}`;
 ---
 
@@ -57,11 +61,11 @@ const count = neighbors.length === total ? `${total} ${total === 1 ? 'link' : 'l
       ))}
 
       {points.map((p) => (
-        <a href={p.node.url} class:list={['mini-node', `mini-node--${p.node.kind}`]}>
+        <a href={p.node.url} class:list={['mini-node', `mini-node--${p.node.kind}`]} style={`--node:var(--subject-${p.node.primarySubject}, var(--nf-ink))`}>
           <title>{p.node.title}</title>
           <rect class="mini-node__hit" x={p.x - 10} y={p.y - 10} width="20" height="20" />
           <rect class="mini-node__shape" x={p.x - 4} y={p.y - 4} width="8" height="8" />
-          <text x={p.x} y={labelY(p.y)} text-anchor="middle">{short(p.node.title)}</text>
+          <text x={label(p).x} y={label(p).y} text-anchor="middle">{short(p.node.title)}</text>
         </a>
       ))}
 
@@ -150,12 +154,11 @@ const count = neighbors.length === total ? `${total} ${total === 1 ? 'link' : 'l
 
   .mini-node__hit { fill: transparent; }
   .mini-node__shape {
-    fill: var(--nf-surface);
+    fill: var(--node, var(--nf-surface));
     stroke: var(--nf-ink);
     stroke-width: 1.2;
   }
   .mini-node--widgets .mini-node__shape { fill: var(--nf-sun); }
-  .mini-node--projects .mini-node__shape { fill: var(--nf-surface-2); }
   .mini-node--current .mini-node__shape { fill: var(--nf-ink); }
   .mini-node__ring {
     fill: none;

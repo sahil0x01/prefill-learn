@@ -1,14 +1,18 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { topics } from '../data/topics';
+import { subjectIds } from '../data/subjects';
 
-export const KINDS = ['notes', 'widgets', 'projects'] as const;
+/** The library is deliberately small: concepts, labs and widgets. */
+export const KINDS = ['concepts', 'labs', 'widgets'] as const;
 export type Kind = (typeof KINDS)[number];
-export type Entry = CollectionEntry<Kind>;
+export type Entry =
+  | CollectionEntry<'concepts'>
+  | CollectionEntry<'labs'>
+  | CollectionEntry<'widgets'>;
 
 export const KIND_LABEL: Record<Kind, string> = {
-  notes: 'Note',
+  concepts: 'Concept',
+  labs: 'Lab',
   widgets: 'Widget',
-  projects: 'Project',
 };
 
 export interface GraphNode {
@@ -18,8 +22,9 @@ export interface GraphNode {
   summary: string;
   url: string;
   tags: string[];
-  topic: string;
-  order?: number;
+  subjects: string[];
+  /** First subject; used for the accent colour and graph colour. */
+  primarySubject: string;
 }
 
 export type EdgeType = 'requires' | 'related' | 'mentions';
@@ -39,8 +44,11 @@ const WIKI = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
 let cached: Promise<Graph> | undefined;
 let cachedAll: Promise<Map<string, Entry>> | undefined;
 
+export const showDrafts = import.meta.env.DEV;
+export const isVisible = (entry: { data: { draft: boolean } }) => showDrafts || !entry.data.draft;
+
 /** Strip code and math so `[[...]]` inside them is not treated as a wiki link. */
-function proseOnly(md: string): string {
+export function proseOnly(md: string): string {
   return md
     .replace(/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1[^\n]*$/gm, '')
     .replace(/`[^`\n]*`/g, '')
@@ -50,11 +58,22 @@ function proseOnly(md: string): string {
     .replace(/\$(?=\S)([^$\n]*?[^$\s])\$(?!\d)/g, '');
 }
 
+function validateSubjects(id: string, subjects: string[]) {
+  for (const subject of subjects) {
+    if (!subjectIds.includes(subject)) {
+      throw new Error(
+        `"${id}" has unknown subject "${subject}". Add it to src/data/subjects.ts or use one of: ${subjectIds.join(', ')}`,
+      );
+    }
+  }
+}
+
 async function loadAll(): Promise<Map<string, Entry>> {
   const lists = await Promise.all(KINDS.map((k) => getCollection(k)));
   const all = new Map<string, Entry>();
   for (const entry of lists.flat()) {
-    if (all.has(entry.id)) throw new Error(`Duplicate id "${entry.id}"`);
+    if (all.has(entry.id)) throw new Error(`Duplicate library id "${entry.id}"`);
+    validateSubjects(entry.id, entry.data.subjects);
     all.set(entry.id, entry);
   }
   return all;
@@ -72,13 +91,10 @@ async function build(): Promise<Graph> {
   const entries = new Map<string, Entry>();
   const nodes = new Map<string, GraphNode>();
   const drafts = new Set<string>();
+
   for (const [id, entry] of all) {
     if (entry.data.draft) drafts.add(id);
-    if (entry.data.draft && !import.meta.env.DEV) continue;
-    if (!topics.some((t) => t.id === entry.data.topic))
-      throw new Error(
-        `"${id}" has unknown topic "${entry.data.topic}". Add it to src/data/topics.ts or use one of: ${topics.map((t) => t.id).join(', ')}`,
-      );
+    if (!isVisible(entry)) continue;
     entries.set(id, entry);
     nodes.set(id, {
       id,
@@ -87,30 +103,36 @@ async function build(): Promise<Graph> {
       summary: entry.data.summary,
       url: `/${entry.collection}/${id}/`,
       tags: entry.data.tags,
-      topic: entry.data.topic,
-      order: entry.data.order,
+      subjects: entry.data.subjects,
+      primarySubject: entry.data.subjects[0],
     });
   }
 
   const edges: GraphEdge[] = [];
   const seen = new Set<string>();
   const add = (from: string, to: string, type: EdgeType, where: string) => {
+    if (to.startsWith('term:')) return;
     if (!nodes.has(to)) {
-      if (drafts.has(to))
+      if (drafts.has(to)) {
         throw new Error(
           `"${from}" ${where} "${to}", which is still a draft. Publish it or remove the reference.`,
         );
+      }
       throw new Error(`"${from}" ${where} unknown id "${to}"`);
     }
     if (from === to || seen.has(`${from}>${to}`)) return;
     seen.add(`${from}>${to}`);
     edges.push({ from, to, type });
   };
+
   for (const [id, entry] of entries) {
     for (const to of entry.data.requires) add(id, to, 'requires', 'requires');
     for (const to of entry.data.related) add(id, to, 'related', 'is related to');
-    for (const m of proseOnly(entry.body ?? '').matchAll(WIKI)) add(id, m[1].trim(), 'mentions', 'links to');
+    for (const m of proseOnly(entry.body ?? '').matchAll(WIKI)) {
+      add(id, m[1].trim(), 'mentions', 'links to');
+    }
   }
+
   return { nodes, edges, entries };
 }
 
@@ -195,57 +217,13 @@ export async function resolve(id: string) {
   return node;
 }
 
-export interface PathStep extends GraphNode {
-  /** False when the entry is still a draft in the built site. */
-  published: boolean;
-}
-
-/** Path steps, including drafts so the page can show them as coming soon. */
-export async function pathSteps(ids: string[]): Promise<PathStep[]> {
+/** All visible library nodes, sorted for browsing. */
+export async function libraryNodes(): Promise<GraphNode[]> {
   const g = await getGraph();
-  const all = await getAll();
-  return ids.map((id) => {
-    const node = g.nodes.get(id);
-    if (node) return { ...node, published: true };
-    const entry = all.get(id);
-    if (!entry) throw new Error(`Step "${id}" doesn't match any note, widget or project`);
-    return {
-      id,
-      kind: entry.collection,
-      title: entry.data.title,
-      summary: entry.data.summary,
-      url: `/${entry.collection}/${id}/`,
-      tags: entry.data.tags,
-      topic: entry.data.topic,
-      order: entry.data.order,
-      published: false,
-    };
-  });
+  return [...g.nodes.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
-export interface IndexChapter {
-  number: number;
-  id: string;
-  title: string;
-  items: (GraphNode & { number: string })[];
-}
-
-/** The numbered index: chapters in topics.ts order, entries by `order` then title. */
-export async function getIndex(): Promise<IndexChapter[]> {
-  const { nodes } = await getGraph();
-  const all = [...nodes.values()];
-  return topics
-    .map((t) => ({
-      id: t.id,
-      title: t.title,
-      items: all
-        .filter((n) => n.topic === t.id)
-        .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.title.localeCompare(b.title)),
-    }))
-    .filter((c) => c.items.length > 0)
-    .map((c, i) => ({
-      ...c,
-      number: i + 1,
-      items: c.items.map((n, j) => ({ ...n, number: `${i + 1}.${j + 1}` })),
-    }));
+/** Library nodes filtered to a subject (primary or cross-listed). */
+export async function libraryForSubject(subject: string): Promise<GraphNode[]> {
+  return (await libraryNodes()).filter((n) => n.subjects.includes(subject));
 }

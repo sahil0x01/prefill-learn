@@ -9,7 +9,8 @@ interface Props {
   class?: string;
 }
 const { name, size = 2, title, class: cls } = Astro.props;
-const grid: readonly string[] = sprites[name];
+const grid: readonly string[] | undefined = sprites[name];
+if (!grid) throw new Error(`Unknown pixel sprite "${name}"`);
 const w = grid[0].length;
 const h = grid.length;
 const fill = { '#': 'currentColor', o: 'var(--nf-ink)', w: 'var(--nf-bevel-light)' } as Record<string, string>;

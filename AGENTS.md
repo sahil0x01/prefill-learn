@@ -10,7 +10,14 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 ## Documentation
 
-Full documentation: https://docs.astro.build
+Project docs:
+
+- [README](./README.md) — the site, the model and the commands.
+- [AUTHORING](./AUTHORING.md) — content format and validation.
+- [TEACHING](./TEACHING.md) — the Socratic loop and the tutor/site workflow.
+- [CONTENT_PLAN](./CONTENT_PLAN.md) — the Inference from Zero outline.
+
+Full Astro documentation: https://docs.astro.build
 
 Consult these guides before working on related tasks:
 

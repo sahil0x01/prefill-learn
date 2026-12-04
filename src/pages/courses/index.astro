@@ -1,0 +1,49 @@
+---
+import Base from '../../layouts/Base.astro';
+import CourseCard from '../../components/CourseCard.astro';
+import DemoBanner from '../../components/DemoBanner.astro';
+import { subjects } from '../../data/subjects';
+import { courseViews } from '../../lib/curriculum';
+
+const views = await courseViews();
+const withCourses = subjects
+  .map((subject) => ({ subject, courses: views.filter((v) => v.data.subject === subject.id) }))
+  .filter((group) => group.courses.length > 0);
+const hasDemo = views.some((v) => v.data.draft);
+---
+
+<Base title="Courses" wide pagefind="ignore">
+  {hasDemo && <DemoBanner />}
+  <header class="page-head page-head--center">
+    <h1 class="h1">Courses</h1>
+    <p class="lead">
+      A course is a ladder from zero to a declared skill target. It sequences concepts, labs and
+      questions; it does not own them.
+    </p>
+  </header>
+
+  {views.length === 0 ? (
+    <div class="empty-state">
+      <strong>No courses yet.</strong>
+      <p>The first course will appear here when it is published.</p>
+    </div>
+  ) : (
+    withCourses.map(({ subject, courses }) => (
+      <section class="course-group" data-subject={subject.id}>
+        <div class="section-head">
+          <h2 class="h2">{subject.title}</h2>
+          <a class="section-head__link" href={`/subjects/${subject.id}/`}>Subject hub →</a>
+        </div>
+        <div class="card-grid card-grid--wide">
+          {courses.map((course) => <CourseCard view={course} showSubject={false} />)}
+        </div>
+      </section>
+    ))
+  )}
+
+</Base>
+
+<style>
+  .course-group { margin-top: 3rem; }
+  .course-group:first-of-type { margin-top: 0; }
+</style>

@@ -17,6 +17,13 @@ const PREACT_DEPS = ['preact', 'preact/hooks', 'preact/jsx-runtime', 'preact/dev
 export default defineConfig({
   // Used for canonical and Open Graph URLs.
   site: 'https://learn.prefill.here',
+  // Old notebook URLs. There was no published content at the rename, so these
+  // cover the index routes; entry-level redirects can be added if needed.
+  redirects: {
+    '/notes': '/concepts',
+    '/projects': '/labs',
+    '/paths': '/courses',
+  },
   // `compile` optimizes images at build time, and sessions are off, so the
   // Worker needs no KV namespace or Images binding until a feature uses one.
   adapter: cloudflare({ imageService: 'compile' }),

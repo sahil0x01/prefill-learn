@@ -1,0 +1,14 @@
+---
+interface Props {
+  /** Only render in dev; production hides all draft content anyway. */
+  show?: boolean;
+}
+const { show = import.meta.env.DEV } = Astro.props;
+---
+
+{show && (
+  <div class="demo-banner" role="note">
+    <span class="nf-label">Demo</span>
+    <span>This is a development fixture. Replace the draft copy with your own writing before publishing.</span>
+  </div>
+)}

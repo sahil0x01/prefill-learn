@@ -1,0 +1,165 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import DemoBanner from '../../components/DemoBanner.astro';
+import { glossaryEntries, glossaryEntry, termUsage, sense, type GlossaryEntry } from '../../lib/glossary';
+import { courseView, lessonUrl } from '../../lib/curriculum';
+import { subjectTitle } from '../../data/subjects';
+
+export async function getStaticPaths() {
+  const entries = await glossaryEntries();
+  return entries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props as { entry: GlossaryEntry };
+const { Content, headings } = await render(entry);
+const s = sense(entry);
+const usage = await termUsage(entry.id);
+const related = await Promise.all(
+  entry.data.related.map(async (id) => {
+    const relatedEntry = await glossaryEntry(id);
+    return relatedEntry ? sense(relatedEntry) : undefined;
+  }),
+);
+const usedCourses = await Promise.all(
+  usage.courses.map(async (course) => {
+    const view = await courseView(course.id);
+    return { ...course, view };
+  }),
+);
+const toc = headings.filter((h: { depth: number }) => h.depth === 2 || h.depth === 3);
+const fmt = (d: Date) =>
+  d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit', timeZone: 'UTC' });
+const filePath = entry.filePath?.includes('/src/content/')
+  ? `src/content/${entry.filePath.split('/src/content/')[1]}`
+  : entry.filePath;
+const editUrl = filePath ? `https://github.com/sahil0x01/prefill-learn/edit/main/${filePath}` : null;
+---
+
+<Base title={s.term} description={s.summary} pagefind="body">
+  {entry.data.draft && <DemoBanner />}
+
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/glossary/">Glossary</a>
+    <span aria-hidden="true">/</span>
+    <a href={`/subjects/${s.subject}/`}>{subjectTitle(s.subject)}</a>
+    <span aria-hidden="true">/</span>
+    <span>{s.term}</span>
+  </nav>
+
+  <article class="term" data-subject={s.subject}>
+    <header class="term__head">
+      <h1 class="h1" data-pagefind-meta="title">{s.term}</h1>
+      {s.qualifier && <p class="term__qualifier">{s.qualifier}</p>}
+      <p class="lead">{s.summary}</p>
+      {s.aliases.length > 0 && <p class="term__aliases">Also called: {s.aliases.join(', ')}.</p>}
+      {entry.data.date && <p class="term__date">Updated {fmt(entry.data.date)}</p>}
+    </header>
+
+    {toc.length >= 3 && (
+      <nav class="toc" aria-label="On this page" data-pagefind-ignore>
+        <span class="nf-label">On this page</span>
+        <ol>
+          {toc.map((h: { depth: number; slug: string; text: string }) => (
+            <li><a href={`#${h.slug}`}>{h.text}</a></li>
+          ))}
+        </ol>
+      </nav>
+    )}
+
+    <div class="prose"><Content /></div>
+
+    {editUrl && (
+      <p class="edit-links" data-pagefind-ignore>
+        <a href={editUrl} class="link" target="_blank" rel="noopener noreferrer">Edit this term</a>
+      </p>
+    )}
+
+    <section class="term__usage" data-pagefind-ignore>
+      <h2 class="nf-label">Used in</h2>
+      {usage.concepts + usage.labs + usage.widgets + usedCourses.length === 0 ? (
+        <p class="muted">Not linked from a published page yet.</p>
+      ) : (
+        <>
+          <p class="term__usage-count">
+            {usage.concepts} concepts · {usage.labs} labs · {usage.widgets} widgets · {usedCourses.length} courses
+          </p>
+          {usedCourses.length > 0 && (
+            <ul class="term__courses">
+              {usedCourses.map((course) => (
+                <li>
+                  <a href={`/courses/${course.id}/`}>{course.title}</a>
+                  <span>
+                    {course.view?.lessons
+                      .filter((lesson) => course.lessons.includes(lesson.id))
+                      .map((lesson) => (
+                        <a href={lessonUrl(course.id, lesson.id)}>{lesson.data.title}</a>
+                      ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+
+    {related.length > 0 && (
+      <section class="term__related" data-pagefind-ignore>
+        <h2 class="nf-label">Related terms</h2>
+        <ul>
+          {related.filter(Boolean).map((r) => (
+            <li>
+              <a href={r!.url}>{r!.term}</a>
+              {r!.qualifier && <span class="badge">{r!.qualifier}</span>}
+              <span>{r!.summary}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {entry.data.sources.length > 0 && (
+      <section class="term__sources" data-pagefind-ignore>
+        <h2 class="nf-label">Sources</h2>
+        <ul>
+          {entry.data.sources.map((source) => (
+            <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a></li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </article>
+</Base>
+
+<style>
+  .term { max-width: var(--measure); margin: 0 auto; }
+  .term__head { margin-bottom: 2rem; }
+  .term__qualifier { margin: 0.3rem 0 0; font-family: var(--font-label); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--subject); }
+  .term__aliases { margin: 0.6rem 0 0; font-size: 0.8125rem; color: var(--nf-fg-muted); }
+  .term__date { margin: 0.25rem 0 0; font-family: var(--font-label); font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--nf-fg-subtle); }
+  .toc { margin: 0 0 1.75rem; padding-top: 0.75rem; border-top: var(--nf-px) solid var(--nf-border); }
+  .toc > .nf-label { display: block; margin-bottom: 0.45rem; }
+  .toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.2rem; font-size: 0.9rem; }
+  .toc a { text-decoration: none; }
+  .toc a:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .edit-links { margin: 1.5rem 0 0; font-size: 0.8125rem; color: var(--nf-fg-muted); }
+  .term__usage, .term__related, .term__sources { margin-top: 2rem; padding-top: 1rem; border-top: var(--nf-px) solid var(--nf-border); }
+  .term__usage h2, .term__related h2, .term__sources h2 { margin: 0 0 0.5rem; }
+  .term__usage-count { margin: 0 0 0.5rem; font-size: 0.8125rem; color: var(--nf-fg-muted); }
+  .term__courses { list-style: none; padding: 0; margin: 0; }
+  .term__courses li { display: grid; gap: 0.15rem; padding: 0.5rem 0; border-bottom: var(--nf-px) dashed var(--nf-border); }
+  .term__courses li > a { font-weight: 600; text-decoration: none; }
+  .term__courses li > a:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .term__courses li > span { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; font-size: 0.8125rem; }
+  .term__courses li > span a { color: var(--nf-fg-muted); }
+  .term__related ul, .term__sources ul { list-style: none; padding: 0; margin: 0; }
+  .term__related li { display: grid; grid-template-columns: auto auto 1fr; gap: 0.4rem 0.6rem; align-items: baseline; padding: 0.45rem 0; border-bottom: var(--nf-px) dashed var(--nf-border); }
+  .term__related li a { font-weight: 600; text-decoration: none; }
+  .term__related li span:last-child { font-size: 0.8125rem; color: var(--nf-fg-muted); }
+  .term__sources li { padding: 0.35rem 0; font-size: 0.875rem; }
+  @media (max-width: 560px) {
+    .term__related li { grid-template-columns: 1fr auto; }
+    .term__related li span:last-child { grid-column: 1 / -1; }
+  }
+</style>

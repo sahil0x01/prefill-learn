@@ -1,12 +1,17 @@
-// Turns [[id]] and [[id|label]] into links to notes, widgets or projects.
-// Ids are file names and must be unique across those collections.
-// An unknown id fails the build, so broken links can't ship.
+// Turns [[id]] and [[id|label]] into links to concepts, labs or widgets.
+// [[term:id]] links to a glossary sense. Ids are file names and must be
+// unique across the library; an unknown id fails the build, so broken links
+// can't ship.
 import fs from 'node:fs';
 import path from 'node:path';
 
-const KINDS = ['notes', 'widgets', 'projects'];
+const KINDS = ['concepts', 'labs', 'widgets'];
 const WIKI = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 const SKIP = new Set(['link', 'linkReference', 'code', 'inlineCode', 'math', 'inlineMath']);
+
+function frontmatter(src, key) {
+  return src.match(new RegExp(`^${key}:\\s*["']?(.+?)["']?\\s*$`, 'm'))?.[1];
+}
 
 function buildIndex(root) {
   const index = new Map();
@@ -19,8 +24,24 @@ function buildIndex(root) {
       const prev = index.get(id);
       if (prev) throw new Error(`Duplicate id "${id}" in ${kind}/ and ${prev.kind}/`);
       const src = fs.readFileSync(path.join(dir, file), 'utf8');
-      const title = src.match(/^title:\s*["']?(.+?)["']?\s*$/m)?.[1] ?? id;
+      const title = frontmatter(src, 'title') ?? id;
       index.set(id, { kind, title, url: `/${kind}/${id}/` });
+    }
+  }
+
+  const glossaryDir = path.join(root, 'src/content/glossary');
+  if (fs.existsSync(glossaryDir)) {
+    for (const file of fs.readdirSync(glossaryDir)) {
+      if (!/\.mdx?$/.test(file)) continue;
+      const id = file.replace(/\.mdx?$/, '');
+      const src = fs.readFileSync(path.join(glossaryDir, file), 'utf8');
+      const term = frontmatter(src, 'term') ?? id;
+      const qualifier = frontmatter(src, 'qualifier');
+      index.set(`term:${id}`, {
+        kind: 'glossary',
+        title: qualifier ? `${term} (${qualifier})` : term,
+        url: `/glossary/${id}/`,
+      });
     }
   }
   return index;
@@ -28,7 +49,7 @@ function buildIndex(root) {
 
 export default function remarkWikiLinks() {
   return (tree, file) => {
-    // Rebuilt per file so new notes resolve in dev without a restart.
+    // Rebuilt per file so new entries resolve in dev without a restart.
     const index = buildIndex(file.cwd ?? process.cwd());
 
     const walk = (node) => {
@@ -49,7 +70,12 @@ export default function remarkWikiLinks() {
           out.push({
             type: 'link',
             url: target.url,
-            data: { hProperties: { className: ['wikilink', `wikilink--${target.kind}`], 'data-id': id } },
+            data: {
+              hProperties: {
+                className: ['wikilink', `wikilink--${target.kind}`],
+                'data-id': id,
+              },
+            },
             children: [{ type: 'text', value: m[2]?.trim() ?? target.title }],
           });
           last = m.index + m[0].length;

@@ -1,0 +1,171 @@
+---
+import Base from '../../layouts/Base.astro';
+import Ladder from '../../components/Ladder.astro';
+import DemoBanner from '../../components/DemoBanner.astro';
+import CourseStart from '../../components/CourseStart';
+import SkillMap from '../../components/SkillMap';
+import { courseViews, courseManifest, lessonUrl, skillInfo } from '../../lib/curriculum';
+import { subjectTitle } from '../../data/subjects';
+
+export async function getStaticPaths() {
+  const views = await courseViews();
+  return views.map((view) => ({ params: { id: view.id }, props: { view } }));
+}
+
+const { view } = Astro.props as { view: Awaited<ReturnType<typeof courseViews>>[number] };
+const manifest = courseManifest(view);
+const first = view.lessons[0];
+const firstUrl = first ? lessonUrl(view.id, first.id) : `/courses/${view.id}/`;
+const prerequisites = await Promise.all(
+  view.data.prerequisites.map(async (p) => ({ ...p, info: await skillInfo(p.skill) })),
+);
+const theoryPct = view.mix.total ? Math.round((view.mix.theory / view.mix.total) * 100) : 0;
+const modeText = {
+  theory: 'Theory-first: read, derive, explain, defend. Labs are not required.',
+  practice: 'Practice-first: build, measure, debug. Theory is just-in-time.',
+  mixed: 'Mixed: theory modules and labs interleaved. Both are part of the ladder.',
+}[view.data.mode];
+---
+
+<Base title={view.data.title} description={view.data.summary} wide pagefind="body">
+  {view.data.draft && <DemoBanner />}
+
+  <div data-subject={view.data.subject}>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href={`/subjects/${view.data.subject}/`}>{subjectTitle(view.data.subject)}</a>
+      <span aria-hidden="true">/</span>
+      <span>{view.data.title}</span>
+    </nav>
+
+    <header class="course-head">
+      <div class="course-head__main">
+        <h1 class="h1" data-pagefind-meta="title">{view.data.title}</h1>
+        <p class="lead">{view.data.summary}</p>
+        <div class="meta-row">
+          <span class="badge">{view.data.mode}</span>
+          <span>{view.data.level}</span>
+          <span>target {view.data.target}/5</span>
+          <span>{view.lessons.length} {view.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
+          {view.data.time && <span>{view.data.time}</span>}
+        </div>
+        <div class="page-actions">
+          <CourseStart manifest={manifest} firstUrl={firstUrl} client:load />
+          <a class="btn btn--ghost" href={`/api/courses/${view.id}.json`}>Course manifest</a>
+        </div>
+      </div>
+
+      <div class="course-head__shape card3d">
+        <span class="nf-label">Shape</span>
+        <div class="split-bar" aria-hidden="true">
+          <span class="split-bar__theory" style={`width:${theoryPct}%`}></span>
+          <span class="split-bar__practice" style={`width:${100 - theoryPct}%`}></span>
+        </div>
+        <div class="split-legend">
+          <span><i class="split-bar__theory"></i>{view.mix.theory} theory</span>
+          <span><i class="split-bar__practice"></i>{view.mix.practice} practice</span>
+        </div>
+        <p>{modeText}</p>
+      </div>
+    </header>
+  </div>
+
+  {view.data.outcomes.length > 0 && (
+    <section class="outcomes card3d" data-subject={view.data.subject}>
+      <span class="nf-label">By the end</span>
+      <ul>
+        {view.data.outcomes.map((outcome) => <li>{outcome}</li>)}
+      </ul>
+    </section>
+  )}
+
+  <div class="course-grid" data-subject={view.data.subject}>
+    <div class="course-main">
+      <section class="section">
+        <div class="section-head">
+          <h2 class="h2">The ladder</h2>
+          <span class="nf-label">{view.mix.total} {view.mix.total === 1 ? 'step' : 'steps'} · {view.mix.theory} theory · {view.mix.practice} practice</span>
+        </div>
+        {view.lessons.length === 0 ? (
+          <div class="empty-state">
+            <strong>Lessons are being written.</strong>
+            The modules are scaffolded; sessions will appear here as they are published.
+          </div>
+        ) : (
+          <Ladder view={view} />
+        )}
+      </section>
+    </div>
+
+    <aside class="course-rail">
+      <div class="course-rail__box card3d card3d--small">
+        <SkillMap skills={manifest.skills} target={view.data.target} subject={view.data.subject} client:visible />
+      </div>
+
+      <div class="course-rail__box card3d card3d--small">
+        <span class="nf-label">Prerequisites</span>
+        {prerequisites.length === 0 ? (
+          <p class="course-rail__text">None. This ladder starts from zero.</p>
+        ) : (
+          <ul class="prereqs">
+            {prerequisites.map((p) => (
+              <li>
+                <span>{p.info?.title ?? p.skill}</span>
+                <span class="nf-label">level {p.level}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p class="course-rail__text">
+          Readiness is advisory. The site shows what to review; it does not lock the next lesson.
+        </p>
+      </div>
+
+      <div class="course-rail__box card3d card3d--small">
+        <span class="nf-label">How completion works</span>
+        <p class="course-rail__text">
+          A course is complete when every lesson is done, every skill is at level
+          {view.data.target}, and the final assessment is passed. Reading alone is not completion.
+        </p>
+        {view.assessment && (
+          <a class="course-rail__link" href={lessonUrl(view.id, view.assessment.id)}>
+            Final assessment → {view.assessment.data.title}
+          </a>
+        )}
+      </div>
+
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .course-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 0.65fr);
+    gap: 2rem;
+    align-items: start;
+    padding-bottom: 1.5rem;
+    border-bottom: var(--nf-px) solid var(--nf-border);
+  }
+  .course-head .lead { max-width: 42rem; }
+  .course-head__shape { padding: 0.9rem 1rem; }
+  .course-head__shape p { margin: 0.65rem 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--nf-fg-muted); }
+  .course-head__shape .split-bar { margin-top: 0.65rem; }
+  .outcomes { margin: 1.5rem 0 0; padding: 0.85rem 1rem; }
+  .outcomes ul { margin: 0.45rem 0 0; padding-left: 1.1rem; font-size: 0.9rem; }
+  .outcomes li + li { margin-top: 0.2rem; }
+  .course-grid { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 2rem; align-items: start; }
+  .course-rail { position: sticky; top: calc(var(--header-h) + 16px); display: grid; gap: 10px; }
+  .course-rail__box { padding: 0.8rem 0.9rem; }
+  .course-rail__box > .nf-label { display: block; margin-bottom: 0.45rem; }
+  .course-rail__text { margin: 0.45rem 0 0; font-size: 0.8125rem; line-height: 1.5; color: var(--nf-fg-muted); }
+  .course-rail__link { display: inline-block; margin-top: 0.55rem; font-size: 0.8125rem; font-weight: 600; text-decoration: none; }
+  .course-rail__link:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .prereqs { list-style: none; padding: 0; margin: 0; }
+  .prereqs li { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding: 0.35rem 0; border-bottom: var(--nf-px) dashed var(--nf-border); font-size: 0.8125rem; }
+  .course-main .section { margin-top: 2rem; }
+  @media (max-width: 1000px) {
+    .course-head { grid-template-columns: 1fr; }
+    .course-grid { grid-template-columns: 1fr; }
+    .course-rail { position: static; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  }
+</style>

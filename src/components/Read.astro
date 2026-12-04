@@ -1,0 +1,45 @@
+---
+import { getEntry, render } from 'astro:content';
+import PixelIcon from './PixelIcon.astro';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const entry = await getEntry('concepts', id);
+if (!entry) throw new Error(`<Read id="${id}">: no concept with that id`);
+if (entry.data.draft && !import.meta.env.DEV) {
+  throw new Error(`<Read id="${id}">: that concept is still a draft`);
+}
+const { Content } = await render(entry);
+const subject = entry.data.subjects[0];
+---
+
+<section class="embed embed--concept card3d" data-subject={subject} data-pagefind-ignore>
+  <header class="embed__head">
+    <span class="nf-label embed__kind"><PixelIcon name="concept" size={1} /> Concept · {entry.data.title}</span>
+    <a href={`/concepts/${entry.id}/`} class="embed__link">Read standalone <PixelIcon name="arrow" size={1} /></a>
+  </header>
+  <div class="prose embed__body"><Content /></div>
+</section>
+
+<style>
+  .embed {
+    margin: 1.5rem 0 2rem;
+    padding: 1.1rem 1.25rem 0.4rem;
+  }
+  .embed__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.5rem;
+    border-bottom: var(--nf-px) solid var(--nf-border);
+  }
+  .embed__kind { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--subject); }
+  .embed__link { font-size: 0.75rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem; }
+  .embed__link:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .embed__body { font-size: 1rem; }
+</style>

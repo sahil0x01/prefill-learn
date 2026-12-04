@@ -1,0 +1,43 @@
+---
+import PixelIcon from './PixelIcon.astro';
+import type { CourseView } from '../lib/curriculum';
+
+interface Props {
+  view: CourseView;
+  /** Show the subject tab even when the card sits on a subject page. */
+  showSubject?: boolean;
+}
+const { view, showSubject = true } = Astro.props;
+const { data, subject, mix } = view;
+const theory = mix.total ? Math.round((mix.theory / mix.total) * 100) : 0;
+---
+
+<a href={`/courses/${view.id}/`} class="course-card card3d" data-subject={data.subject} data-course={view.id}>
+  <span class="course-card__title">{data.title}</span>
+  <span class="course-card__arrow"><PixelIcon name="arrow" size={2} /></span>
+  <p class="course-card__sum">{data.summary}</p>
+  <span class="course-card__meta">
+    {showSubject && <span class="subject-tab">{subject.title}</span>}
+    <span>{data.mode}</span>
+    <span>{data.level}</span>
+    <span>{data.target}/5 target</span>
+    <span>{view.lessons.length} {view.lessons.length === 1 ? 'lesson' : 'lessons'}</span>
+    {data.time && <span>{data.time}</span>}
+    {data.draft && <span>demo</span>}
+  </span>
+  {mix.total > 0 && (
+    <span class="course-card__mix">
+      <span class="split-bar" aria-hidden="true">
+        <span class="split-bar__theory" style={`width:${theory}%`}></span>
+        <span class="split-bar__practice" style={`width:${100 - theory}%`}></span>
+      </span>
+      <span class="course-card__mix-label">{mix.theory} theory · {mix.practice} practice</span>
+    </span>
+  )}
+</a>
+
+<style>
+  .course-card__mix { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; margin-top: 0.35rem; }
+  .course-card__mix .split-bar { flex: 1; max-width: 12rem; }
+  .course-card__mix-label { font-family: var(--font-label); font-size: 0.5625rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--nf-fg-subtle); white-space: nowrap; }
+</style>

@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import PixelIcon from '../components/PixelIcon.astro';
 import { getGraph } from '../lib/graph';
+import { glossaryEntries } from '../lib/glossary';
 
 interface Citation {
   title: string;
@@ -14,21 +14,26 @@ interface SourceEntry extends Citation {
 const { entries } = await getGraph();
 const byUrl = new Map<string, SourceEntry>();
 
+const add = (source: Citation, cited: Citation) => {
+  const existing = byUrl.get(source.url);
+  if (existing) {
+    if (!existing.cited.some((c) => c.url === cited.url)) existing.cited.push(cited);
+  } else {
+    byUrl.set(source.url, { title: source.title, url: source.url, cited: [cited] });
+  }
+};
+
 for (const entry of entries.values()) {
   const entryUrl = `/${entry.collection}/${entry.id}/`;
   for (const source of entry.data.sources) {
-    const existing = byUrl.get(source.url);
-    if (existing) {
-      if (!existing.cited.some((c) => c.url === entryUrl)) {
-        existing.cited.push({ title: entry.data.title, url: entryUrl });
-      }
-    } else {
-      byUrl.set(source.url, {
-        title: source.title,
-        url: source.url,
-        cited: [{ title: entry.data.title, url: entryUrl }],
-      });
-    }
+    add(source, { title: entry.data.title, url: entryUrl });
+  }
+}
+
+for (const entry of await glossaryEntries()) {
+  const entryUrl = `/glossary/${entry.id}/`;
+  for (const source of entry.data.sources) {
+    add(source, { title: entry.data.term, url: entryUrl });
   }
 }
 
@@ -45,17 +50,19 @@ const host = (url: string) => {
 ---
 
 <Base title="Bibliography" pagefind="body">
-  <header class="page-head">
-    <span class="nf-label eyebrow"><PixelIcon name="bibliography" size={1} /> Reference</span>
+  <header class="page-head page-head--center">
     <h1 class="h1">Bibliography</h1>
     <p class="lead">
-      Every external source cited by a note, project or widget. {sources.length}
+      Every external source cited by a concept, lab, widget or glossary term. {sources.length}
       {sources.length === 1 ? ' reference' : ' references'}.
     </p>
   </header>
 
   {sources.length === 0 && (
-    <p class="empty nf-pixel-inset">No sources yet. Add a `sources` list to a note and it will appear here.</p>
+    <div class="empty-state">
+      <strong>No sources yet.</strong>
+      <p>Add a <code>sources</code> list to a concept, lab, widget or glossary term and it will appear here.</p>
+    </div>
   )}
 
   <ol class="bib">
@@ -75,21 +82,12 @@ const host = (url: string) => {
 </Base>
 
 <style>
-  .page-head { text-align: center; margin-bottom: 2.5rem; }
-  .eyebrow { display: inline-flex; gap: 0.5rem; align-items: center; margin-bottom: 1.75rem; }
-  .lead { margin: 1rem auto 0; max-width: 34rem; }
-  .empty {
-    margin: 0;
-    padding: 1.25rem;
-    text-align: center;
-    font-size: 0.875rem;
-    color: var(--nf-fg-muted);
-  }
+  .empty-state code { font-family: var(--font-label); font-size: 0.8em; }
   .bib { list-style: none; padding: 0; margin: 0; }
   .bib li { padding: 1rem 0; border-top: var(--nf-px) solid var(--nf-border); }
   .bib li:last-child { border-bottom: var(--nf-px) solid var(--nf-border); }
   .bib__title {
-    font-family: var(--font-serif);
+    font-family: var(--font-display);
     font-size: 1.2rem;
     text-decoration: underline;
     text-decoration-thickness: var(--nf-px);

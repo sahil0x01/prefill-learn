@@ -1,0 +1,39 @@
+---
+import Base from '../../layouts/Base.astro';
+import GlossaryBrowser, { type GlossaryGroupView } from '../../components/GlossaryBrowser';
+import { glossaryGroups } from '../../lib/glossary';
+import { subjects } from '../../data/subjects';
+
+const groups = await glossaryGroups();
+const view: GlossaryGroupView[] = groups.map((group) => ({
+  key: group.key,
+  term: group.term,
+  senses: group.senses.map((s) => ({
+    id: s.id,
+    url: s.url,
+    term: s.term,
+    qualifier: s.qualifier,
+    subject: s.subject,
+    subjectTitle: s.subjectTitle,
+    summary: s.summary,
+    aliases: s.aliases,
+  })),
+}));
+const senses = groups.reduce((sum, g) => sum + g.senses.length, 0);
+---
+
+<Base title="Glossary" wide pagefind={senses > 0 ? 'body' : 'ignore'}>
+  <header class="page-head page-head--center">
+    <h1 class="h1">Glossary</h1>
+    <p class="lead">Definitions for the words the courses use.</p>
+  </header>
+
+  {senses === 0 ? (
+    <div class="empty-state">
+      <strong>No glossary entries yet.</strong>
+      <p>Definitions will appear here as courses are written.</p>
+    </div>
+  ) : (
+    <GlossaryBrowser groups={view} subjects={subjects} client:load />
+  )}
+</Base>

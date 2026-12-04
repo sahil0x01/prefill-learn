@@ -1,0 +1,35 @@
+---
+import Base from '../../layouts/Base.astro';
+import LibraryBrowser from '../../components/LibraryBrowser';
+import { libraryNodes } from '../../lib/graph';
+import { subjects } from '../../data/subjects';
+
+const items = await libraryNodes();
+const concepts = items.filter((i) => i.kind === 'concepts').length;
+const labs = items.filter((i) => i.kind === 'labs').length;
+const widgets = items.filter((i) => i.kind === 'widgets').length;
+---
+
+<Base title="Library" wide pagefind="ignore">
+  <header class="page-head">
+    <h1 class="h1">The library</h1>
+    <p class="lead">The notes, labs and tools that courses point at.</p>
+    {items.length > 0 && (
+      <div class="stat-row">
+        <span>{items.length} entries</span>
+        <span>{concepts} {concepts === 1 ? 'concept' : 'concepts'}</span>
+        <span>{labs} {labs === 1 ? 'lab' : 'labs'}</span>
+        <span>{widgets} {widgets === 1 ? 'widget' : 'widgets'}</span>
+      </div>
+    )}
+  </header>
+
+  {items.length === 0 ? (
+    <div class="empty-state">
+      <strong>Nothing in the library yet.</strong>
+      <p>Notes, labs and widgets appear here as courses are written.</p>
+    </div>
+  ) : (
+    <LibraryBrowser items={items} subjects={subjects} client:load />
+  )}
+</Base>

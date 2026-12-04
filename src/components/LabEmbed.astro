@@ -1,0 +1,53 @@
+---
+import { getEntry, render } from 'astro:content';
+import PixelIcon from './PixelIcon.astro';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const entry = await getEntry('labs', id);
+if (!entry) throw new Error(`<Lab id="${id}">: no lab with that id`);
+if (entry.data.draft && !import.meta.env.DEV) {
+  throw new Error(`<Lab id="${id}">: that lab is still a draft`);
+}
+const { Content } = await render(entry);
+const subject = entry.data.subjects[0];
+---
+
+<section class="embed embed--lab card3d" data-subject={subject} data-pagefind-ignore>
+  <header class="embed__head">
+    <span class="nf-label embed__kind"><PixelIcon name="lab" size={1} /> Lab · {entry.data.title}</span>
+    <a href={`/labs/${entry.id}/`} class="embed__link">Open lab <PixelIcon name="arrow" size={1} /></a>
+  </header>
+  <div class="embed__meta">
+    <span class="badge">{entry.data.level}</span>
+    {entry.data.time && <span class="badge">{entry.data.time}</span>}
+    {entry.data.safety && <span class="badge">Safety note</span>}
+  </div>
+  <div class="prose embed__body"><Content /></div>
+  {entry.data.safety && <p class="embed__safety"><strong>Safety.</strong> {entry.data.safety}</p>}
+</section>
+
+<style>
+  .embed {
+    margin: 1.5rem 0 2rem;
+    padding: 1.1rem 1.25rem 0.8rem;
+  }
+  .embed__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: var(--nf-px) solid var(--nf-border);
+  }
+  .embed__kind { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--subject); }
+  .embed__link { font-size: 0.75rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.3rem; }
+  .embed__link:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .embed__meta { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.8rem; }
+  .embed__body { font-size: 1rem; }
+  .embed__safety { margin: 0.8rem 0 0; padding: 0.6rem 0.75rem; background: var(--nf-surface-2); font-size: 0.8125rem; }
+</style>

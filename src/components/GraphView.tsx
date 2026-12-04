@@ -9,11 +9,14 @@ import {
   type SimulationLinkDatum,
 } from 'd3-force';
 
+type Kind = 'concepts' | 'labs' | 'widgets';
+
 interface N extends SimulationNodeDatum {
   id: string;
-  kind: 'notes' | 'widgets' | 'projects';
+  kind: Kind;
   title: string;
   url: string;
+  subject: string;
 }
 interface L extends SimulationLinkDatum<N> {
   type: 'requires' | 'related' | 'mentions';
@@ -24,7 +27,6 @@ interface Props {
 
 const W = 900;
 const H = 560;
-const FILL = { notes: 'var(--nf-ink)', widgets: 'var(--nf-sun)', projects: 'var(--nf-surface)' };
 // Snap positions to a 2px grid so everything lands on whole pixels.
 const snap = (v = 0) => Math.round(v / 2) * 2;
 
@@ -111,7 +113,7 @@ export default function GraphView({ data }: Props) {
         onPointerMove={onMove}
         onPointerUp={onUp}
         role="img"
-        aria-label="Graph of all entries and the links between them"
+        aria-label="Graph of library entries and the links between them"
       >
         <defs>
           <marker id="arrow" viewBox="0 0 6 6" refX="17" refY="3" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -149,7 +151,19 @@ export default function GraphView({ data }: Props) {
               onPointerLeave={() => setHover(null)}
             >
               <rect x={-9} y={-9} width={18} height={18} fill="var(--nf-ink)" />
-              <rect x={-7} y={-7} width={14} height={14} fill={FILL[n.kind]} />
+              <rect
+                x={-7}
+                y={-7}
+                width={14}
+                height={14}
+                fill={`var(--subject-${n.subject}, var(--nf-ink))`}
+              />
+              {n.kind === 'labs' && (
+                <rect x={-3} y={-3} width={6} height={6} fill="var(--nf-surface)" />
+              )}
+              {n.kind === 'widgets' && (
+                <rect x={-3} y={-3} width={6} height={6} fill="var(--nf-sun)" />
+              )}
               {hover === n.id && <rect x={-13} y={-13} width={26} height={26} fill="none" stroke="var(--nf-ink)" stroke-width={2} stroke-dasharray="4 2" />}
               <text
                 y={-18}

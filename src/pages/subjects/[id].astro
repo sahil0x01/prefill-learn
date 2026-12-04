@@ -1,0 +1,147 @@
+---
+import Base from '../../layouts/Base.astro';
+import PixelIcon from '../../components/PixelIcon.astro';
+import CourseCard from '../../components/CourseCard.astro';
+import { subjects, subjectById } from '../../data/subjects';
+import { coursesForSubject, subjectSummaries } from '../../lib/curriculum';
+import { libraryForSubject } from '../../lib/graph';
+import type { SpriteName } from '../../lib/sprites';
+
+export function getStaticPaths() {
+  return subjects.map((subject) => ({ params: { id: subject.id }, props: { subject } }));
+}
+
+const { subject } = Astro.props as { subject: (typeof subjects)[number] };
+const subjectCheck = subjectById(subject.id);
+if (!subjectCheck) throw new Error(`Unknown subject "${subject.id}"`);
+const summary = (await subjectSummaries()).find((s) => s.subject.id === subject.id);
+if (!summary) throw new Error(`No summary for "${subject.id}"`);
+const courses = await coursesForSubject(subject.id);
+const library = await libraryForSubject(subject.id);
+const concepts = library.filter((n) => n.kind === 'concepts');
+const labs = library.filter((n) => n.kind === 'labs');
+const widgets = library.filter((n) => n.kind === 'widgets');
+const first = courses.find((c) => c.data.featured) ?? courses[0];
+const total = courses.length + library.length;
+---
+
+<Base title={subject.title} description={subject.blurb} wide>
+  <div data-subject={subject.id}>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/subjects/">Subjects</a>
+      <span aria-hidden="true">/</span>
+      <span>{subject.title}</span>
+    </nav>
+
+    <header class="subject-head">
+      <div class="subject-head__icon"><PixelIcon name={subject.sprite as SpriteName} size={4} /></div>
+      <div>
+        <h1 class="h1">{subject.title}</h1>
+        <p class="lead">{subject.blurb}</p>
+        {total > 0 && (
+          <div class="stat-row">
+            <span>{courses.length} {courses.length === 1 ? 'course' : 'courses'}</span>
+            <span>{summary.lessons} {summary.lessons === 1 ? 'lesson' : 'lessons'}</span>
+            <span>{concepts.length} {concepts.length === 1 ? 'concept' : 'concepts'}</span>
+            <span>{labs.length} {labs.length === 1 ? 'lab' : 'labs'}</span>
+            <span>{widgets.length} {widgets.length === 1 ? 'widget' : 'widgets'}</span>
+          </div>
+        )}
+      </div>
+    </header>
+  </div>
+
+  {total === 0 ? (
+    <div class="empty-state subject-empty">
+      <strong>Inference is being written.</strong>
+      <p>Courses, notes and labs will appear here as they are published.</p>
+    </div>
+  ) : (
+    <>
+      {courses.length > 0 && (
+        <section class="section">
+          <div class="section-head">
+            <h2 class="h2">Courses</h2>
+            <a class="section-head__link" href="/courses/">All courses →</a>
+          </div>
+          {courses.length > 1 && first && (
+            <div class="subject-start card3d" data-subject={subject.id}>
+              <span class="nf-label">Start here</span>
+              <a class="subject-start__title" href={`/courses/${first.id}/`}>{first.data.title}</a>
+              <p>{first.data.summary}</p>
+              <a class="btn btn--primary btn--small" href={`/courses/${first.id}/`}>Open the ladder →</a>
+            </div>
+          )}
+          <div class="card-grid card-grid--wide">
+            {(courses.length > 1 ? courses.filter((course) => course.id !== first?.id) : courses).map((course) => (
+              <CourseCard view={course} showSubject={false} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {library.length > 0 && (
+        <section class="section">
+          <div class="section-head">
+            <h2 class="h2">Library for {subject.title}</h2>
+            <a class="section-head__link" href="/library/">Full library →</a>
+          </div>
+          <div class="subject-library">
+            {concepts.length > 0 && (
+              <div>
+                <h3 class="subject-library__head"><PixelIcon name="concept" size={1} /> Concepts</h3>
+                <ul>
+                  {concepts.map((n) => (
+                    <li><a href={n.url} data-preview={n.id}>{n.title}</a><span>{n.summary}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {labs.length > 0 && (
+              <div>
+                <h3 class="subject-library__head"><PixelIcon name="lab" size={1} /> Labs</h3>
+                <ul>
+                  {labs.map((n) => (
+                    <li><a href={n.url} data-preview={n.id}>{n.title}</a><span>{n.summary}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {widgets.length > 0 && (
+              <div>
+                <h3 class="subject-library__head"><PixelIcon name="widget" size={1} /> Widgets</h3>
+                <ul>
+                  {widgets.map((n) => (
+                    <li><a href={n.url} data-preview={n.id}>{n.title}</a><span>{n.summary}</span></li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+    </>
+  )}
+</Base>
+
+<style>
+  .subject-head { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: start; margin-bottom: 1.5rem; }
+  .subject-head__icon { color: var(--nf-ink); padding-top: 0.35rem; }
+  .subject-head .lead { max-width: 42rem; }
+  .subject-empty { margin-top: 1rem; }
+  .subject-start { margin-bottom: 1rem; padding: 1rem 1.1rem; }
+  .subject-start__title { display: block; font-family: var(--font-display); font-size: 1.4rem; font-weight: 500; text-decoration: none; margin-top: 0.25rem; }
+  .subject-start__title:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .subject-start p { margin: 0.2rem 0 0.8rem; font-size: 0.875rem; color: var(--nf-fg-muted); }
+  .subject-library { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.25rem; }
+  .subject-library__head { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.45rem; font-family: var(--font-label); font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--nf-fg-subtle); }
+  .subject-library ul { list-style: none; padding: 0; margin: 0; }
+  .subject-library li { padding: 0.5rem 0; border-top: var(--nf-px) solid var(--nf-border); }
+  .subject-library li a { font-weight: 600; text-decoration: none; }
+  .subject-library li a:hover { background: var(--nf-sun); color: var(--nf-sun-fg); }
+  .subject-library li span { display: block; margin-top: 0.1rem; font-size: 0.8125rem; color: var(--nf-fg-muted); }
+  @media (max-width: 760px) {
+    .subject-head { grid-template-columns: 1fr; }
+  }
+</style>
