@@ -1,35 +1,25 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { getGraph } from '../lib/graph';
-import { glossaryEntries, sense } from '../lib/glossary';
+import { allSeries, pad } from '../lib/series';
 
 export async function GET(context: APIContext) {
-  const { entries } = await getGraph();
-  const items = [
-    ...[...entries.values()]
-      .filter((entry) => entry.data.date)
-      .map((entry) => ({
-        title: entry.data.title,
-        description: entry.data.summary,
-        link: `/${entry.collection}/${entry.id}/`,
-        pubDate: entry.data.date!,
-      })),
-    ...(await glossaryEntries())
-      .filter((entry) => entry.data.date)
-      .map((entry) => {
-        const s = sense(entry);
-        return {
-          title: s.term + (s.qualifier ? ` (${s.qualifier})` : ''),
-          description: s.summary,
-          link: s.url,
-          pubDate: entry.data.date!,
-        };
-      }),
-  ].sort((a, b) => +b.pubDate - +a.pubDate);
+  const series = await allSeries();
+  const items = series
+    .flatMap((s) =>
+      s.lessons
+        .filter((l) => l.data.date)
+        .map((l) => ({
+          title: `${s.data.title} · ${pad(l.n, 3)} ${l.data.title}`,
+          description: l.data.summary,
+          link: l.url,
+          pubDate: l.data.date!,
+        })),
+    )
+    .sort((a, b) => +b.pubDate - +a.pubDate);
 
   return rss({
-    title: 'Prefill Learn',
-    description: 'A field guide to the computing stack.',
+    title: 'prefill learn',
+    description: 'Long, hands-on series on AI systems.',
     site: context.site ?? new URL('https://learn.prefill.here'),
     items,
     customData: '<language>en</language>',

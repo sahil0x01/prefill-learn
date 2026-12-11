@@ -1,143 +1,278 @@
 ---
 import Base from '../layouts/Base.astro';
-import ContinueCard from '../components/ContinueCard';
-import DemoBanner from '../components/DemoBanner.astro';
-import { courseManifests, courseViews } from '../lib/curriculum';
+import PixelIcon from '../components/PixelIcon.astro';
+import SeriesCard from '../components/SeriesCard.astro';
+import { allSeries } from '../lib/series';
+import type { SpriteName } from '../lib/sprites';
 
-const manifests = await courseManifests();
-const views = await courseViews();
-const hasDemo = views.some((v) => v.data.draft);
+const series = await allSeries();
+const main = series[0];
+
+const anatomy: [SpriteName, string, string][] = [
+  ['target', 'One goal', 'Each lesson teaches one idea and says up front what you can do at the end.'],
+  ['idea', 'The intuition first', 'Plain words and diagrams before symbols. Deep-learning ideas are explained as they come up.'],
+  ['sigma', 'Then the maths', 'Every formula is worked through, with the shapes of the tensors written down.'],
+  ['hammer', 'Build it', 'You type the code yourself, in small steps you can copy, run and check.'],
+  ['terminal', 'See it run', 'Every lesson ends with output you can compare with yours.'],
+  ['paper', 'Read the paper', 'The paper behind the idea, and which part of it to read now.'],
+];
 ---
 
-<Base pagefind="ignore" wide>
-  {hasDemo && <DemoBanner />}
-
+<Base>
   <section class="hero">
-    <div class="hero__copy">
-      <h1 class="display">A field guide to the stack.</h1>
-      <p class="hero__sub">
-        The first ladder is inference: prefill, decode, the KV cache, rooflines, batching and
-        serving. One idea, one question at a time.
+    <div class="hero__grid dot-grid" aria-hidden="true"></div>
+    <div class="container hero__inner">
+      <p class="kicker hero__kicker"><span class="tag">learn.prefill.here</span></p>
+      <h1 class="hero__title">Learn AI systems by building them<span class="block-cursor" aria-hidden="true"></span></h1>
+      <p class="hero__lead">
+        Long, hands-on series. Short lessons, one idea each, and every lesson ends with something that runs.
       </p>
-      <div class="hero__actions">
-        <a class="btn btn--primary" href="/subjects/">Browse subjects →</a>
-        <a class="btn" href="#how-it-works">How this works</a>
-      </div>
+      {main && (
+        <div class="hero__actions">
+          <span class="btn-wrap">
+            <a class="btn notch-sm" href={main.url}>
+              {main.data.title}
+              <PixelIcon name="arrow" size={2} />
+            </a>
+          </span>
+          <a href="#how" class="link hero__how">How a lesson works</a>
+        </div>
+      )}
     </div>
-
-    <aside class="ladder-card card3d" aria-label="The learning ladder">
-      <div class="ladder-card__head">
-        <span class="nf-label">The ladder</span>
-        <span class="nf-label">0 → 5</span>
-      </div>
-      <ol class="ladder-card__list">
-        {[
-          ['5', 'Can teach it', 'Edge cases, adversarial questions, clear explanations.'],
-          ['4', 'Independent', 'Solves new problems without help.'],
-          ['3', 'With help', 'Follows along, needs a nudge.'],
-          ['2', 'Can follow', 'Recognises the idea in context.'],
-          ['1', 'Heard of it', 'Knows the word, not the shape.'],
-          ['0', 'Unaware', 'The honest starting point.'],
-        ].map(([level, title, text], i) => (
-          <li class="ladder-card__row" class:list={{ 'is-top': i < 2 }}>
-            <span class="ladder-card__num">{level}</span>
-            <span class="ladder-card__block" aria-hidden="true">
-              <span style={`height:${(Number(level) + 1) * 16}%`}></span>
-            </span>
-            <span>
-              <span class="ladder-card__title">{title}</span>
-              <span class="ladder-card__text">{text}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p class="ladder-card__foot">
-        A course ends when you can explain the idea and use it — not just when you finish reading.
-      </p>
-    </aside>
   </section>
 
-  {manifests.length > 0 && (
-    <section class="home-continue">
-      <ContinueCard manifests={manifests} client:visible />
-    </section>
-  )}
-
-  <section class="section" id="how-it-works">
-    <div class="section-head">
-      <h2 class="h2">How this works</h2>
+  <section class="container section" id="series" aria-labelledby="series-h">
+    <div class="section__head">
+      <h2 id="series-h" class="h2">Series</h2>
+      <p class="muted">{series.length === 1 ? 'One series so far. More follow when this one has its lessons.' : `${series.length} series.`}</p>
     </div>
-    <ol class="how-list">
-      <li class="how-item">
-        <span class="how-item__num">01</span>
-        <div class="how-item__body">
-          <h3 class="how-item__title">Read one idea</h3>
-          <p>Concepts are atomic and reusable. A course points at them; it does not copy them.</p>
-        </div>
-      </li>
-      <li class="how-item">
-        <span class="how-item__num">02</span>
-        <div class="how-item__body">
-          <h3 class="how-item__title">Build or measure</h3>
-          <p>Labs give the idea a body: a benchmark, a kernel, a small engine.</p>
-        </div>
-      </li>
-      <li class="how-item">
-        <span class="how-item__num">03</span>
-        <div class="how-item__body">
-          <h3 class="how-item__title">Answer the checks</h3>
-          <p>One question at a time. No answer shown until you answer.</p>
-        </div>
-      </li>
-      <li class="how-item">
-        <span class="how-item__num">04</span>
-        <div class="how-item__body">
-          <h3 class="how-item__title">Review on a schedule</h3>
-          <p>Reviews bring earlier ideas back on a schedule.</p>
-        </div>
-      </li>
+    <div class="series-list">
+      {series.map((s) => <SeriesCard s={s} />)}
+      {series.length === 0 && <p class="empty">No series published yet.</p>}
+    </div>
+  </section>
+
+  <section class="container section" id="how" aria-labelledby="how-h">
+    <div class="section__head">
+      <h2 id="how-h" class="h2">How a lesson works</h2>
+      <p class="muted">The same shape every time, so you always know where you are.</p>
+    </div>
+    <ol class="anatomy">
+      {anatomy.map(([icon, title, text], i) => (
+        <li class="anatomy__item">
+          <div class="anatomy__top">
+            <span class="anatomy__icon"><PixelIcon name={icon} size={3} /></span>
+            <span class="mono anatomy__n">{String(i + 1).padStart(2, '0')}</span>
+          </div>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
     </ol>
+  </section>
+
+  <section class="container section">
+    <div class="band notch">
+      <div class="band__dither dither-sparse" aria-hidden="true"></div>
+      <div class="band__body">
+        <h2 class="h2">Your progress stays in your browser</h2>
+        <p>
+          Mark a lesson as done and the series page remembers it. There is no account and nothing is sent anywhere.
+        </p>
+      </div>
+      <a class="band__link" href="/papers/">
+        <PixelIcon name="paper" size={2} />
+        The reading list
+        <PixelIcon name="arrow" size={2} />
+      </a>
+    </div>
   </section>
 </Base>
 
 <style>
   .hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 0.75fr);
-    gap: 2.5rem;
-    align-items: start;
-    padding: 1rem 0 0;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 1px solid var(--hair);
   }
-  .hero .display { max-width: 15ch; text-wrap: balance; }
-  .hero__sub { max-width: 38rem; margin: 1.15rem 0 0; font-family: var(--font-content); font-size: 1.0625rem; line-height: 1.65; color: var(--nf-fg-muted); }
-  .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.6rem; }
-  .ladder-card { padding: 0.9rem 1rem 1rem; }
-  .ladder-card__head { display: flex; justify-content: space-between; padding-bottom: 0.5rem; border-bottom: var(--nf-px) solid var(--nf-border); }
-  .ladder-card__list { list-style: none; padding: 0; margin: 0; }
-  .ladder-card__row {
-    display: grid;
-    grid-template-columns: 1.1rem 1.4rem 1fr;
-    gap: 0.55rem;
-    align-items: stretch;
-    padding: 0.45rem 0;
-    border-bottom: var(--nf-px) dashed var(--nf-border);
+  .hero__grid {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: linear-gradient(to bottom, black, transparent 75%);
+    mask-image: linear-gradient(to bottom, black, transparent 75%);
   }
-  .ladder-card__row:last-child { border-bottom: 0; }
-  .ladder-card__num { font-family: var(--font-label); font-size: 0.75rem; color: var(--nf-fg-subtle); padding-top: 0.1rem; }
-  .ladder-card__block { display: flex; align-items: flex-end; background: var(--nf-surface-2); box-shadow: inset 0 0 0 1px var(--nf-border); }
-  .ladder-card__block span { display: block; width: 100%; background: var(--nf-fg-subtle); }
-  .ladder-card__row.is-top .ladder-card__block span { background: var(--nf-ink); }
-  .ladder-card__title { display: block; font-weight: 600; font-size: 0.8125rem; line-height: 1.2; }
-  .ladder-card__text { display: block; margin-top: 0.1rem; font-size: 0.75rem; line-height: 1.35; color: var(--nf-fg-muted); }
-  .ladder-card__foot { margin: 0.75rem 0 0; padding-top: 0.6rem; border-top: var(--nf-px) solid var(--nf-border); font-size: 0.75rem; line-height: 1.5; color: var(--nf-fg-muted); }
-  .home-continue { max-width: 30rem; margin: 2rem auto 0; }
-  .how-list { list-style: none; padding: 0; margin: 0; border-top: var(--nf-px) solid var(--nf-ink); }
-  .how-item { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1rem; padding: 0.95rem 0.4rem; border-bottom: var(--nf-px) solid var(--nf-border); }
-  .how-item__num { font-family: var(--font-label); font-size: 0.75rem; color: var(--nf-fg-subtle); padding-top: 0.15rem; }
-  .how-item__title { font-family: var(--font-display); font-size: 1.3rem; font-weight: 500; margin: 0 0 0.15rem; }
-  .how-item p { margin: 0; max-width: 42rem; font-size: 0.875rem; line-height: 1.55; color: var(--nf-fg-muted); }
-  @media (max-width: 900px) {
-    .hero { grid-template-columns: 1fr; gap: 1.75rem; }
-    .hero .display { max-width: none; }
+  .hero__inner {
+    position: relative;
+    padding-top: clamp(56px, 10vw, 104px);
+    padding-bottom: clamp(56px, 9vw, 96px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .hero__kicker {
+    margin-bottom: 22px;
+  }
+  .hero__title {
+    font-size: clamp(36px, 6vw, 60px);
+    line-height: 1.04;
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    max-width: 14ch;
+    text-wrap: balance;
+  }
+  .hero__lead {
+    margin-top: 20px;
+    font-size: clamp(16px, 2vw, 18px);
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 34rem;
+    text-wrap: pretty;
+  }
+  .hero__actions {
+    margin-top: 32px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 16px 24px;
+  }
+  .hero__how {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .section {
+    padding-top: clamp(48px, 7vw, 80px);
+  }
+  .section:last-child {
+    padding-bottom: clamp(56px, 8vw, 96px);
+  }
+  .section__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 24px;
+    margin-bottom: 24px;
+  }
+  .h2 {
+    font-size: clamp(24px, 3vw, 30px);
+    line-height: 1.15;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+  .series-list {
+    display: grid;
+    gap: 32px;
+  }
+  .empty {
+    padding: 24px;
+    border: 1px dashed var(--hair);
+    color: var(--muted);
+  }
+  .anatomy {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--ink);
+    border-left: 1px solid var(--ink);
+  }
+  .anatomy__item {
+    padding: 20px 22px 24px;
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    background: var(--card);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .anatomy__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .anatomy__icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    background: var(--side);
+  }
+  .anatomy__n {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .anatomy h3 {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .anatomy p {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .band {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px 40px;
+    padding: 32px 36px;
+    background: var(--ink);
+    color: var(--paper);
+    overflow: hidden;
+  }
+  .band__dither {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 38%;
+    background-color: var(--paper);
+    opacity: 0.12;
+  }
+  .band__body {
+    position: relative;
+    display: grid;
+    gap: 8px;
+  }
+  .band__body p {
+    color: color-mix(in srgb, var(--paper) 72%, transparent);
+    font-size: 15px;
+    max-width: 52ch;
+  }
+  .band__link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--paper);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .band__link:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  @media (max-width: 860px) {
+    .anatomy {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .band {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 26px 22px;
+    }
+    .band__link {
+      justify-self: start;
+    }
+  }
+  @media (max-width: 520px) {
+    .anatomy {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

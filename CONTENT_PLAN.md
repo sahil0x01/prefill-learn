@@ -1,5 +1,8 @@
 # Inference from Zero — Content Plan
 
+> **Note (Dec 2026):** written for the earlier course/skill layout. The site now uses series,
+> parts and lessons; see the README.
+
 This is the working outline for the first real ladder. It is a **plan**, not published prose. The
 tutor fills a session kit for each lesson (see `TEACHING.md`); you rewrite it in your own words and
 publish it under `src/content/`.

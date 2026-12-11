@@ -1,150 +1,152 @@
-# Prefill Learn
+# prefill learn
 
-**A field guide to the computing stack, starting with inference engineering.** Prefill, decode, the
-KV cache, rooflines, batching and serving — structured as a **ladder** from first principles to
-production. The site starts with one subject, Inference; more shelves are added only when they have
-content.
+**Long, hands-on series on AI systems.** Short lessons, one idea each, and every lesson ends with
+something that runs. The first series builds an LLM inference engine from scratch, in Rust, on a GPU.
 
-Live at **https://learn.prefill.here**. Built with Astro, Preact and Pagefind, served as static
-files from a Cloudflare Worker.
-
-Source: https://github.com/sahil0x01/prefill-learn. Spotted a mistake? Open an issue or a pull request.
+Live at **https://learn.prefill.here**. Built with Astro, MDX, KaTeX and Pagefind, served as static
+files from a Cloudflare Worker. The look is the prefill apps' design: paper and ink, Geist, pixel
+corners and hard shadows.
 
 ```bash
 npm install      # once
-npm run dev      # http://localhost:4321, reloads as you edit
-npm run build    # checks links/frontmatter, builds the site and the Pagefind index
+npm run dev      # http://localhost:4321, reloads as you edit, shows drafts
+npm run build    # checks front matter, builds the site and the search index
 npm run preview  # builds, then serves the production output locally
 npm run deploy   # build + upload to Cloudflare (run `npx wrangler login` once first)
 ```
 
-The repository ships with **no published content**. The subject and course structure, empty
-states, glossary, local progress and APIs are ready; the first course is written from the teaching
-kit and then published under `src/content/`.
+To see drafts in a production build: `SHOW_DRAFTS=1 npm run build`.
 
 ---
 
-## The model: library + ladders
+## The model: series, parts, lessons
 
-The site has two layers, and the split is the point.
+```
+Series   src/content/series/inference-engine.yaml     /inference-engine/
+└── Part     (listed in the series file)              /inference-engine/#part-baseline
+    └── Lesson   src/content/lessons/inference-engine/012-kv-cache.mdx
+                                                      /inference-engine/kv-cache/
+```
 
-| Layer | What it is | Where it lives |
+- **A series** is one long build with a finish line. Its YAML file has the title, tagline, summary,
+  finish line, what a reader needs, and the ordered list of parts.
+- **A part** groups lessons and ends with a milestone: what runs at the end of the part.
+- **A lesson** is one MDX file. The number in the file name only orders files in the folder; the URL
+  drops it, and the lesson number on the site is its position in the series. So you can insert a
+  lesson (`012a-...` or renumber files) without breaking any link.
+
+Lessons are ordered by their part (in the series file's order), then by file name.
+
+---
+
+## Writing a lesson
+
+Copy the template and edit it:
+
+```bash
+cp src/content/lessons/inference-engine/000-lesson-template.mdx \
+   src/content/lessons/inference-engine/001-hello-gpu.mdx
+```
+
+The template is a draft: it shows in `npm run dev` and is never published. Set `draft: false` (or
+remove the line) when a lesson is ready.
+
+### Front matter
+
+| Field | Required | What it does |
 |---|---|---|
-| **Library** | Reusable ideas: concepts, labs, widgets, glossary senses | `src/content/concepts/`, `labs/`, `widgets/`, `glossary/` |
-| **Ladder** | A course from 0 to a skill target | `src/content/courses/`, `lessons/`, `skills/` |
+| `title` | yes | The lesson title. |
+| `summary` | yes | One sentence for lists, search and RSS. |
+| `part` | yes | A part `id` from the series file. The build fails on an unknown part. |
+| `goal` | yes | What the reader can do after the lesson. Shown in the lesson card. |
+| `build` | yes | What runs at the end, the output that matters. Shown in the lesson card. |
+| `minutes` | no | Reading and doing time. Summed per part and per series. |
+| `concepts` | no | Ideas the lesson introduces, shown as tags. |
+| `papers` | no | `title`, `url`, optional `authors`, `year`, `note`. Listed at the end of the lesson and on `/papers/`. |
+| `code` | no | A link to the code at the end of the lesson (a tag or commit). |
+| `date`, `updated` | no | Shown at the end of the lesson; `date` puts it in RSS. |
+| `draft` | no | `true` keeps it out of the published site. |
 
+### Components
+
+Every lesson can use these without importing them:
+
+| Component | Use it for |
+|---|---|
+| `<Step n={1} title="...">` | A numbered hands-on step. Leave blank lines inside it so Markdown and code fences work. |
+| `<Output command="cargo run">` | What the reader should see. Put a ```` ```text ```` fence inside, or pass `text="..."`. |
+| `<Callout type="intuition">` | `note`, `intuition`, `maths`, `warning` or `try`, with an optional `title`. |
+| `<Figure caption="..." src={img}>` | A diagram. Pass an imported image as `src`, or put an inline `<svg>` inside. `wide` lets it spill past the text column. |
+| `<Paper title url authors year>` | A paper to read at this point, with an optional note inside. |
+| `<Checkpoint href="...">` | Where the code stands now. |
+
+Code fences get a frame with a Copy button. Add a file name with `title`, and `output` to show a
+fence as terminal output:
+
+````md
+```rust title="src/main.rs"
+fn main() {}
 ```
-Subject  (Inference)
-└── Course  (Inference from Zero)
-    ├── Skills (4–10, tracked 0–5)
-    └── Module  (The mental model)
-        └── Lesson  (What inference actually is)
-            ├── Read a concept
-            ├── Try a widget or lab
-            └── Answer the checks
+
+```text output
+hello from the engine
 ```
+````
 
-A concept can appear in many courses. A course does not own the concept; it points at it. This is
-why a note can now belong to Maths **and** Inference without being duplicated, and why a course can
-be theory-only, practice-only, or mixed.
+Maths is KaTeX: `$x$` inline, `$$ ... $$` on its own lines.
 
-**A course is complete when the skill map says so**: every lesson done, every skill at the course
-target, and the final assessment passed. Reading every page is not completion.
+Images for a lesson can sit next to it, in `src/content/lessons/<series>/images/`, and be imported
+at the top of the MDX file: `import attn from './images/attention.png';`.
+
+Interactive figures can be Preact components (`.tsx`) used with `client:visible`.
+
+---
+
+## Progress
+
+"Mark this lesson as done" saves to `localStorage` in the reader's browser. The series page, the site
+home and the lesson sidebar read it to show progress and a Continue button. Nothing is sent anywhere
+and there are no accounts.
 
 ---
 
 ## What is on the site
 
 ```
-/                         home: the field guide, how it works, continue when a course exists
-/subjects/                all shelves (currently Inference)
-/subjects/inference/      subject hub: courses, notes, labs, widgets
-/courses/                 all ladders
-/courses/<course>/        syllabus, skill map, progress
-/courses/<course>/<lesson>/  the session: read, try, answer one question at a time
-/library/                 all concepts, labs and widgets, filterable
-/concepts/<id>/           an atomic explanation
-/labs/<id>/               a hands-on guide
-/widgets/<id>/            an interactive instrument
-/glossary/                the dictionary, grouped by term and sense
-/glossary/<id>/           one sense, with usage and sources
-/review/                  spaced review queue
-/graph/                   the library graph
-/search/                  Pagefind
-/api/courses.json         machine-readable course list
-/api/questions.json       machine-readable question bank
-/api/courses/<id>.json    full course manifest for a tutor/agent
-/llms.txt                 a plain-text map for agents
+/                         home: the series, how a lesson works
+/<series>/                series home: finish line, what you need, parts and lessons, progress
+/<series>/<lesson>/       a lesson: goal, build, explanation, code, output, papers, previous/next
+/papers/                  every paper the lessons read, in lesson order
+/search/                  Pagefind full-text search (title filter in dev)
+/rss.xml                  new lessons (those with a `date`)
+/llms.txt                 a plain-text map of the series for agents
 ```
 
----
-
-## Content types
-
-| Kind | Folder | Format | URL | Use it for |
-|---|---|---|---|---|
-| Subject | `src/data/subjects.ts` | TS data | `/subjects/<id>/` | A domain: Inference for now |
-| Course | `src/content/courses/` | YAML | `/courses/<id>/` | A ladder: mode, target, skills, modules |
-| Lesson | `src/content/lessons/` | MDX | `/courses/<course>/<lesson>/` | One session: reading + checks |
-| Skill | `src/content/skills/` | YAML | — | A 0–5 map with a question bank |
-| Concept | `src/content/concepts/` | MDX | `/concepts/<id>/` | One atomic explanation |
-| Lab | `src/content/labs/` | MDX | `/labs/<id>/` | A hands-on build or measurement |
-| Widget | `src/content/widgets/` | MDX | `/widgets/<id>/` | An interactive instrument |
-| Glossary | `src/content/glossary/` | MDX | `/glossary/<id>/` | One **sense** of a term |
-| Question | inside a skill YAML | YAML | — | Evidence for one skill level |
-
-The full authoring rules, frontmatter tables and templates are in **[AUTHORING.md](./AUTHORING.md)**.
-The Socratic method and the tutor/site workflow are in **[TEACHING.md](./TEACHING.md)**. The
-Inference from Zero plan is in **[CONTENT_PLAN.md](./CONTENT_PLAN.md)**.
-
----
-
-## Skills, evidence, review
-
-Each skill is tracked 0–5:
-
-```
-0 unaware · 1 heard of it · 2 can follow along · 3 can do with help
-4 can do independently · 5 can teach it / handle edge cases
-```
-
-A level is earned with **two independent passes** at that level; level 5 also needs a teach-back and
-an edge-case check. Spaced reviews use growing intervals (1, 3, 7, 21, 60 days). A failed review puts
-the skill at risk and schedules it again tomorrow.
-
-Progress is **local-first**: the current lesson and review state live in `localStorage` and never
-leave the browser. There is no separate progress screen; course pages and the review queue use the
-state directly. The schema is versioned and can later sync to D1 or KV without changing the content
-model.
-
-The question bank and answers are in the static bundle. That is fine for self-study; it is not an
-exam system. Evidence is marked `self-checked` unless a tutor/agent records it.
-
----
-
-## Empty by design
-
-`src/content/` has the folders but no entries. The site renders honest empty states in dev and
-production until a course, concept, lab, widget or glossary sense is published. There is no demo
-fixture to delete.
+Old URLs from the earlier course/library layout (`/courses`, `/library`, `/glossary` and so on)
+redirect to the home page. Nothing had been published under them.
 
 ---
 
 ## Design
 
-The look is a **field guide / lab manual**, not a docs theme:
+The same five colours as prefill Notes, Journal and Tasks, swapped as a set for dark mode:
 
-- warm paper and ink over a faint graph-paper grid
-- EB Garamond display and leads, IBM Plex Sans prose, Geist Mono labels
-- **pixel frames**: 2px notched borders, inset bevels, stepped hard shadows and blocky controls
-- **3D cards**: pixel-framed paper panels with a lift-on-hover press and no coloured studs
-- the **ladder** as the course motif and the **skill block** (`██████░░░░`) as the progress motif
-- stepped motion: page reveal, card stagger, scroll reveal, button/card press, bar fills and question
-  reveals, all disabled by `prefers-reduced-motion`
-- one ink-and-paper palette: no rainbow accents, no gradient cards, no coloured bars
+| Token | Light | Dark |
+|---|---|---|
+| `--paper` | `#f7f6f2` | `#151515` |
+| `--ink` | `#0b0b0b` | `#ece9e1` |
+| `--side` | `#efede7` | `#0e0e0e` |
+| `--muted` | `#5c5952` | `#a09c92` |
+| `--hair` | `#d6d3cb` | `#302f2c` |
 
-The design tokens are in `src/styles/nullfuse.css`; the field-guide skeleton is in
-`src/styles/global.css`.
+- Geist for text, Geist Mono for labels and code.
+- Pixel corners (`.notch`, `.notch-sm`), hard offset shadows, 1-bit dither, and pixel icons drawn
+  as ASCII grids in `src/lib/sprites.ts`.
+- Buttons press into their shadow; motion is stepped and turned off by `prefers-reduced-motion`.
+- The lesson reader has a sidebar of lessons (a drawer on phones and tablets), an "On this page"
+  list on wide screens, and text sized like the Notes editor.
+
+Tokens and shared pieces are in `src/styles/global.css`; each page keeps its own styles.
 
 ---
 
@@ -156,23 +158,15 @@ npm run deploy
 ```
 
 This builds the site and uploads it to the `prefill-learn` Worker, which serves
-**learn.prefill.here** (set in `wrangler.jsonc` under `routes`).
-
-- The `prefill.here` zone must be on the Cloudflare account that `npx wrangler whoami` shows.
-- On the first deploy, Cloudflare creates the DNS record and TLS certificate for the custom domain.
-- The site is only served on the custom domain: `workers_dev` and preview URLs are off.
-- Static pages need no Cloudflare resources, so "No bindings found" is expected.
-- To check a deploy without uploading: `npm run build && npx wrangler deploy --dry-run`.
-
-The domain also lives in `astro.config.mjs` (`site`), used for canonical and Open Graph URLs. If the
-domain changes, update both files.
+**learn.prefill.here** (set in `wrangler.jsonc` under `routes`). To check a deploy without
+uploading: `npm run build && npx wrangler deploy --dry-run`.
 
 ---
 
 ## License
 
 - **Writing** (everything in `src/content/`) is [CC BY 4.0](LICENSE-CONTENT). Anyone can reuse it,
-  even commercially, as long as they credit Prefill.
+  even commercially, as long as they credit prefill.
 - **Code** (everything else) is [MIT](LICENSE).
 
 By opening a pull request, you agree your contribution is released under the same licenses.

@@ -1,5 +1,8 @@
 # Teaching with Prefill Learn
 
+> **Note (Dec 2026):** written for the earlier course/skill layout. The site now uses series,
+> parts and lessons; see the README.
+
 The site is the **workbook**. The tutor is the **Socratic loop**. The writing is **yours**.
 
 This document is the contract between the three:

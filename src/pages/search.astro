@@ -1,135 +1,189 @@
 ---
 import Base from '../layouts/Base.astro';
+import PixelIcon from '../components/PixelIcon.astro';
+import { allSeries, pad } from '../lib/series';
+
+// For `npm run dev`, where the Pagefind index doesn't exist yet.
+const series = await allSeries();
+const entries = series.flatMap((s) => [
+  { title: s.data.title, summary: s.data.tagline, url: s.url, kind: 'Series' },
+  ...s.lessons.map((l) => ({ title: l.data.title, summary: l.data.summary, url: l.url, kind: `Lesson ${pad(l.n, 3)}` })),
+]);
 ---
 
 <Base title="Search" pagefind="ignore">
-  {import.meta.env.PROD && (
-    <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />
-  )}
+  {import.meta.env.PROD && <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />}
+  <div class="container page">
+    <header class="page__head">
+      <p class="kicker"><PixelIcon name="search" size={2} /> Search</p>
+      <h1>Search the lessons</h1>
+    </header>
 
-  <header class="page-head">
-    <h1 class="h1">Search</h1>
-    <p class="lead">Concepts, labs, widgets, glossary terms and courses, indexed at build time.</p>
-  </header>
-
-  {import.meta.env.PROD ? (
-    <>
-      <div class="search-ui">
-        <div id="search"></div>
-      </div>
-      <p class="hint nf-pixel-inset" id="search-hint" hidden>
-        The search index could not load. Rebuild the site with <code>npm run build</code>.
-      </p>
-      <script is:inline src="/pagefind/pagefind-ui.js"></script>
-      <script is:inline>
-        (() => {
-          const start = () => {
-            if (window.PagefindUI) {
+    {import.meta.env.PROD ? (
+      <>
+        <div id="search" class="search"></div>
+        <p class="hint" id="search-hint" hidden>The search index could not load. Rebuild the site with <code>npm run build</code>.</p>
+        <script is:inline src="/pagefind/pagefind-ui.js"></script>
+        <script is:inline>
+          (() => {
+            const start = () => {
+              if (!window.PagefindUI) {
+                document.getElementById('search-hint').hidden = false;
+                return;
+              }
               new window.PagefindUI({
                 element: '#search',
                 showSubResults: true,
                 showImages: false,
                 resetStyles: false,
-                placeholder: 'Search concepts, labs, glossary, courses…',
+                placeholder: 'Search lessons, concepts and papers',
               });
-            } else {
-              const hint = document.getElementById('search-hint');
-              if (hint) hint.hidden = false;
-            }
-          };
-          if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', start);
-          } else {
-            start();
-          }
-        })();
-      </script>
-    </>
-  ) : (
-    <div class="dev-search">
-      <input
-        id="dev-search-input"
-        type="search"
-        placeholder="Filter titles and summaries…"
-        aria-label="Search titles and summaries"
-        autocomplete="off"
-      />
-      <p class="dev-search__count nf-label" id="dev-search-count"></p>
-      <ul id="dev-search-results"></ul>
-      <p class="hint nf-pixel-inset">
-        Preview search matches titles and summaries. Run <code>npm run build && npm run preview</code> for
-        full-text search.
-      </p>
-      <script is:inline>
-        (() => {
-          const input = document.getElementById('dev-search-input');
-          const list = document.getElementById('dev-search-results');
-          const count = document.getElementById('dev-search-count');
-          let entries;
+              setTimeout(() => document.querySelector('#search input')?.focus(), 50);
+            };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+            else start();
+          })();
+        </script>
+      </>
+    ) : (
+      <div class="search">
+        <input id="q" type="search" placeholder="Filter lesson titles and summaries" aria-label="Filter lessons" autocomplete="off" />
+        <ul id="results"></ul>
+        <p class="hint">In development this filters titles only. <code>npm run preview</code> has full-text search.</p>
+        <script is:inline define:vars={{ entries }}>
+          const input = document.getElementById('q');
+          const list = document.getElementById('results');
           const render = () => {
-            if (!entries) return;
             const q = input.value.trim().toLowerCase();
-            const hits = Object.entries(entries)
-              .filter(([, p]) => !q || p.title.toLowerCase().includes(q) || p.summary.toLowerCase().includes(q))
-              .slice(0, 30);
-            list.replaceChildren();
-            for (const [, p] of hits) {
-              const li = document.createElement('li');
-              const a = document.createElement('a');
-              a.href = p.url;
-              a.textContent = p.title;
-              const s = document.createElement('span');
-              s.textContent = p.summary;
-              li.append(a, s);
-              list.append(li);
-            }
-            count.textContent = q
-              ? `${hits.length} ${hits.length === 1 ? 'match' : 'matches'}`
-              : `${Object.keys(entries).length} entries`;
+            list.replaceChildren(
+              ...entries
+                .filter((e) => !q || (e.title + ' ' + e.summary).toLowerCase().includes(q))
+                .map((e) => {
+                  const li = document.createElement('li');
+                  const a = document.createElement('a');
+                  a.href = e.url;
+                  a.innerHTML = '<span class="k"></span><strong></strong><span class="s"></span>';
+                  a.querySelector('.k').textContent = e.kind;
+                  a.querySelector('strong').textContent = e.title;
+                  a.querySelector('.s').textContent = e.summary;
+                  li.append(a);
+                  return li;
+                }),
+            );
           };
-          fetch('/previews.json')
-            .then((r) => r.json())
-            .then((d) => {
-              entries = d;
-              render();
-            });
           input.addEventListener('input', render);
-        })();
-      </script>
-    </div>
-  )}
+          render();
+        </script>
+      </div>
+    )}
+  </div>
 </Base>
 
 <style>
-  .page-head { text-align: center; margin-bottom: 2.5rem; }
-  .lead { margin: 1rem auto 0; max-width: 34rem; }
-  .search-ui, .dev-search { max-width: 44rem; margin: 0 auto; }
-  .dev-search input {
+  .page {
+    padding-top: 48px;
+    padding-bottom: 88px;
+    max-width: 760px;
+  }
+  .page__head {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .page__head .kicker {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  h1 {
+    font-size: clamp(30px, 5vw, 40px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+  #q,
+  .search :global(.pagefind-ui__search-input) {
     width: 100%;
     font: inherit;
-    font-size: 1rem;
-    color: var(--nf-fg);
-    background: var(--nf-bg);
-    border: 0;
+    font-size: 16px;
+    color: var(--ink);
+    background: var(--card);
+    border: 1px solid var(--ink);
     border-radius: 0;
-    padding: 0.85rem 1rem;
-    margin: 2px;
-    box-shadow:
-      -2px 0 0 0 var(--nf-ink), 2px 0 0 0 var(--nf-ink),
-      0 -2px 0 0 var(--nf-ink), 0 2px 0 0 var(--nf-ink);
+    padding: 12px 14px;
+    box-shadow: 3px 3px 0 var(--ink);
+    outline: none;
   }
-  .dev-search__count { display: block; margin: 1rem 0 0; }
-  .dev-search ul { list-style: none; padding: 0; margin: 0.75rem 0 0; }
-  .dev-search li { padding: 0.8rem 0; border-top: var(--nf-px) solid var(--nf-border); }
-  .dev-search li:last-child { border-bottom: var(--nf-px) solid var(--nf-border); }
-  .dev-search li a { font-family: var(--font-display); font-size: 1.2rem; }
-  .dev-search li span { display: block; color: var(--nf-fg-muted); font-size: 0.875rem; margin-top: 0.2rem; }
+  .search ul,
+  .search :global(.pagefind-ui__results) {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 0;
+  }
+  .search li a {
+    display: grid;
+    gap: 2px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hair);
+    text-decoration: none;
+  }
+  .search li a :global(.k) {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .search li a :global(.s) {
+    font-size: 14px;
+    color: var(--muted);
+  }
   .hint {
-    margin: 1.5rem 0 0;
-    padding: 1rem;
-    text-align: center;
-    font-size: 0.875rem;
-    color: var(--nf-fg-muted);
+    margin-top: 18px;
+    font-size: 13px;
+    color: var(--muted);
   }
-  .hint code { font-family: var(--font-label); font-size: 0.8em; }
+  .hint code {
+    font-family: var(--mono);
+    background: var(--code-inline);
+    padding: 1px 4px;
+  }
+  .search {
+    --pagefind-ui-primary: var(--ink);
+    --pagefind-ui-text: var(--ink);
+    --pagefind-ui-background: var(--card);
+    --pagefind-ui-border: var(--ink);
+    --pagefind-ui-tag: var(--side);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 0;
+    --pagefind-ui-font: var(--sans);
+  }
+  .search :global(.pagefind-ui__search-clear) {
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .search :global(.pagefind-ui__result) {
+    border-top: 1px solid var(--hair);
+    padding: 16px 0;
+  }
+  .search :global(.pagefind-ui__result-link) {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .search :global(.pagefind-ui__result-excerpt),
+  .search :global(.pagefind-ui__message) {
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .search :global(mark) {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 0 2px;
+  }
+  .search :global(.pagefind-ui__button) {
+    border: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--sans);
+  }
 </style>

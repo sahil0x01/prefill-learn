@@ -12,10 +12,10 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 
 Project docs:
 
-- [README](./README.md) — the site, the model and the commands.
-- [AUTHORING](./AUTHORING.md) — content format and validation.
-- [TEACHING](./TEACHING.md) — the Socratic loop and the tutor/site workflow.
-- [CONTENT_PLAN](./CONTENT_PLAN.md) — the Inference from Zero outline.
+- [README](./README.md) — the site, the model, the commands and how to write a lesson.
+- README "Writing a lesson" — the series/part/lesson model, front matter and lesson components.
+- [TEACHING](./TEACHING.md), [CONTENT_PLAN](./CONTENT_PLAN.md) — older notes written for the
+  course/skill layout the site used before; the site now uses series, parts and lessons.
 
 Full Astro documentation: https://docs.astro.build
 

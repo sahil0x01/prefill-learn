@@ -1,0 +1,110 @@
+---
+# A lesson template. It is a draft, so it shows in `npm run dev` and is left
+# out of the published site. Copy it to start a lesson:
+#   cp 000-lesson-template.mdx 001-your-slug.mdx
+# The number orders files; the URL is /inference-engine/your-slug/.
+title: Lesson template
+summary: One sentence that says what this lesson is about. It shows in lists and search.
+part: setup
+goal: One sentence. What the reader can do after this lesson.
+build: One sentence. What runs at the end, the output that matters.
+minutes: 20
+concepts: [first concept, second concept]
+papers:
+  - title: Attention Is All You Need
+    authors: Vaswani et al.
+    year: 2017
+    url: https://arxiv.org/abs/1706.03762
+    note: Which section to read now, and why.
+date: 2026-12-11
+draft: true
+---
+
+Open with the problem this lesson solves, in two or three sentences. Where the engine is now, and what is missing.
+
+## The idea
+
+Write the intuition first, in plain words. A diagram helps more than a paragraph.
+
+<Figure caption="A caption that says what to look at in the diagram.">
+  <svg viewBox="0 0 420 120" width="420" role="img" aria-label="Three boxes in a row: tokens, model, next token">
+    <g font-family="Geist Mono, monospace" font-size="12" fill="currentColor">
+      <rect x="10" y="40" width="100" height="40" fill="none" stroke="currentColor" />
+      <text x="60" y="64" text-anchor="middle">tokens</text>
+      <rect x="160" y="40" width="100" height="40" fill="currentColor" />
+      <text x="210" y="64" text-anchor="middle" fill="var(--paper)">model</text>
+      <rect x="310" y="40" width="100" height="40" fill="none" stroke="currentColor" />
+      <text x="360" y="64" text-anchor="middle">next token</text>
+      <path d="M110 60h44M260 60h44" stroke="currentColor" />
+      <path d="M150 56h4v8h-4zM300 56h4v8h-4z" />
+    </g>
+  </svg>
+</Figure>
+
+<Callout type="intuition">
+  An analogy or a way to picture the idea goes here.
+</Callout>
+
+## The maths
+
+Inline maths looks like $y = xW^\top$. Display maths goes on its own lines:
+
+$$
+\mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}}
+$$
+
+<Callout type="maths" title="Shapes">
+  Write down the shape of every tensor: $x \in \mathbb{R}^{T \times d}$.
+</Callout>
+
+## Build it
+
+<Step n={1} title="First step">
+
+Say what to do and why, then the code to type.
+
+```rust title="src/main.rs"
+fn main() {
+    println!("hello from the engine");
+}
+```
+
+</Step>
+
+<Step n={2} title="Run it">
+
+```sh
+cargo run --release
+```
+
+<Output command="cargo run --release">
+
+```text
+hello from the engine
+```
+
+</Output>
+
+</Step>
+
+<Callout type="warning">
+  A common mistake and how to spot it.
+</Callout>
+
+<Callout type="try">
+  A small change for the reader to try on their own, and what they should see.
+</Callout>
+
+<Checkpoint>
+  One line on what the engine can do now.
+</Checkpoint>
+
+## Read along
+
+<Paper title="Attention Is All You Need" authors="Vaswani et al." year={2017} url="https://arxiv.org/abs/1706.03762">
+  Which part of the paper matches this lesson.
+</Paper>
+
+## What's next
+
+One or two sentences that set up the next lesson.
