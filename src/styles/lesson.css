@@ -176,6 +176,10 @@
 .toc-inline { margin-top: 24px; border-block: 1px solid var(--hair); padding: 8px 0; }
 .toc-inline summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 
+/* Glossary terms a lesson introduces */
+.tag--term { color: var(--ink); text-decoration: none; }
+.tag--term:hover { border-color: var(--ink); }
+
 .end { margin-top: 48px; padding: 16px 0; border-block: 1px solid var(--hair); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .done { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--ink); background: transparent; font-size: 14px; font-weight: 500; cursor: pointer; }
 .done:hover { background: var(--hover); }

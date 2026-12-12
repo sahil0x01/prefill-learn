@@ -25,7 +25,6 @@ export default defineConfig({
     '/concepts': '/',
     '/labs': '/',
     '/widgets': '/',
-    '/glossary': '/',
     '/graph': '/',
     '/review': '/',
     '/updates': '/',

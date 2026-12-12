@@ -1,4 +1,4 @@
-import { defineCollection } from 'astro:content';
+import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
@@ -70,8 +70,8 @@ const lessons = defineCollection({
     /** What runs at the end: the hands-on output. */
     build: z.string().optional(),
     minutes: z.number().int().positive().optional(),
-    /** Ideas this lesson introduces, shown as chips. */
-    concepts: z.array(z.string()).default([]),
+    /** Glossary terms this lesson introduces, by file name in src/content/glossary/. Shown as chips. */
+    terms: z.array(reference('glossary')).default([]),
     /** Papers and posts to read with this lesson. Collected on /papers/. */
     papers: z.array(paper).default([]),
     /** The code at the end of this lesson (a tag, branch or commit URL). */
@@ -83,4 +83,24 @@ const lessons = defineCollection({
   }),
 });
 
-export const collections = { series, lessons };
+/**
+ * One term = one file: src/content/glossary/<id>.md. The file name is the
+ * term's URL: kv-cache.md -> /glossary/kv-cache/. The lessons that teach a
+ * term are found from their `terms`, so a term never lists its lessons.
+ */
+const glossary = defineCollection({
+  loader: glob({ pattern: '*.{md,mdx}', base: './src/content/glossary' }),
+  schema: z.object({
+    /** The term as it is written in prose, e.g. KV cache. */
+    term: z.string(),
+    /** One-line definition: the glossary list, hover text and search. */
+    short: z.string(),
+    /** Other names and spellings, e.g. time to first token for TTFT. Searched, and shown on the term's page. */
+    aliases: z.array(z.string()).default([]),
+    /** Related terms, by file name. */
+    see: z.array(reference('glossary')).default([]),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { series, lessons, glossary };

@@ -5,6 +5,7 @@ import PixelIcon from '../../components/PixelIcon.astro';
 import { lessonComponents } from '../../components/lesson';
 import '../../styles/lesson.css';
 import { allSeries, pad, type LessonView, type SeriesView } from '../../lib/series';
+import { termsOf } from '../../lib/glossary';
 
 export async function getStaticPaths() {
   return (await allSeries()).flatMap((s) => s.lessons.map((l) => ({ params: { series: s.id, lesson: l.slug }, props: { s, l } })));
@@ -16,6 +17,7 @@ const prev = s.lessons[l.n - 2];
 const next = s.lessons[l.n];
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const d = l.data;
+const terms = await termsOf(l);
 const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 ---
 
@@ -34,7 +36,11 @@ const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', m
         </p>
         <h1 class="page__title" data-pagefind-meta="title">{d.title}</h1>
         <p class="page__lead">{d.summary}</p>
-        {d.concepts.length > 0 && <p class="chips">{d.concepts.map((c) => <span class="tag tag--ghost">{c}</span>)}</p>}
+        {terms.length > 0 && (
+          <p class="chips" data-pagefind-ignore>
+            {terms.map((t) => <a class="tag tag--term" href={t.url} title={t.data.short}>{t.data.term}</a>)}
+          </p>
+        )}
       </header>
 
       {(d.goal || d.build) && (

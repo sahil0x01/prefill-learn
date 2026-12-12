@@ -1,13 +1,13 @@
 // The search palette (Ctrl/Cmd K or /). Full text comes from Pagefind, which is built with the
 // site; in `npm run dev`, or if it can't load, titles, headings and summaries are searched instead.
+/** A lesson or glossary term, from /search-index.json. */
 type Lesson = {
+  kind: 'lesson' | 'term';
   url: string;
-  n: number;
   title: string;
   summary: string;
-  series: string;
-  part: string;
-  concepts: string[];
+  meta: string;
+  keywords: string[];
   headings: { text: string; slug: string }[];
 };
 type Hit = { url: string; title: string; meta: string; excerpt?: string; html?: boolean; sections: { title: string; url: string }[] };
@@ -89,7 +89,6 @@ function show(hits: Hit[], words: string[], empty: string) {
   select(0);
 }
 
-const meta = (l: Lesson) => `${l.series} · ${l.n}`;
 
 async function search() {
   const q = input.value.trim();
@@ -99,7 +98,9 @@ async function search() {
     const all = await getLessons();
     if (!q) {
       if (mine !== asked) return;
-      return show(all.map((l) => ({ url: l.url, title: l.title, meta: meta(l), sections: [] })), [], 'No lessons yet.');
+      // An empty query lists the lessons only; terms show up once you type.
+      const lessons = all.filter((l) => l.kind === 'lesson');
+      return show(lessons.map((l) => ({ url: l.url, title: l.title, meta: l.meta, sections: [] })), [], 'No lessons yet.');
     }
     const pf = await getPagefind();
     if (pf) {
@@ -114,7 +115,7 @@ async function search() {
           return {
             url: d.url,
             title: d.meta.title ?? d.url,
-            meta: l ? meta(l) : '',
+            meta: l ? l.meta : '',
             excerpt: d.excerpt,
             html: true,
             sections: d.sub_results.filter((s) => s.url !== d.url).slice(0, 3),
@@ -125,20 +126,20 @@ async function search() {
       );
     }
     const scored = all
-      .map((l) => {
+      .map((l, i) => {
         const sections = l.headings.filter((h) => words.some((w) => h.text.toLowerCase().includes(w)));
-        const hay = [l.title, l.summary, l.part, ...l.concepts, ...l.headings.map((h) => h.text)].join(' ').toLowerCase();
+        const hay = [l.title, l.summary, ...l.keywords, ...l.headings.map((h) => h.text)].join(' ').toLowerCase();
         const score = words.every((w) => hay.includes(w)) ? 1 + words.filter((w) => l.title.toLowerCase().includes(w)).length * 2 + sections.length : 0;
-        return { l, score, sections };
+        return { l, i, score, sections };
       })
       .filter((x) => x.score)
-      .sort((a, b) => b.score - a.score || a.l.n - b.l.n);
+      .sort((a, b) => b.score - a.score || a.i - b.i);
     if (mine !== asked) return;
     show(
       scored.map(({ l, sections }) => ({
         url: l.url,
         title: l.title,
-        meta: meta(l),
+        meta: l.meta,
         excerpt: l.summary,
         sections: sections.slice(0, 3).map((s) => ({ title: s.text, url: `${l.url}#${s.slug}` })),
       })),

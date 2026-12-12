@@ -6,6 +6,10 @@ const series = await allSeries();
 const here = Astro.url.pathname;
 const current = series.flatMap((s) => s.lessons).find((l) => l.url === here);
 const only = series.length === 1;
+const pages = [
+  { href: '/glossary/', label: 'Glossary', icon: 'book' },
+  { href: '/papers/', label: 'Papers', icon: 'paper' },
+] as const;
 ---
 
 <aside class="side" id="side" aria-label="Contents" data-pagefind-ignore>
@@ -25,7 +29,19 @@ const only = series.length === 1;
     <kbd>⌘K</kbd>
   </button>
 
-  <nav class="side__tree">
+  <nav class="side__pages" aria-label="Reference">
+    {pages.map((p) => {
+      const on = here.startsWith(p.href);
+      return (
+        <a href={p.href} class:list={['side__link', { side__current: on }]} aria-current={on ? 'page' : undefined}>
+          <PixelIcon name={p.icon} size={1.5} />
+          <span>{p.label}</span>
+        </a>
+      );
+    })}
+  </nav>
+
+  <nav class="side__tree" aria-label="Series">
     {series.map((s) => (
       <details open={only || here.startsWith(s.url)} class="side__series">
         <summary><PixelIcon name="chevron-down" size={1.5} />{s.data.title}</summary>
@@ -51,10 +67,8 @@ const only = series.length === 1;
   </nav>
 
   <div class="side__foot">
-    <a href="/papers/" aria-current={here === '/papers/' ? 'page' : undefined}>Papers</a>
-    <a href="/rss.xml">RSS</a>
-    <a href="https://github.com/sahil0x01/prefill-learn">GitHub</a>
-    <a href="https://prefill.here">prefill.here</a>
-    <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>
+    <a href="https://prefill.here" class="side__home">prefill.here <PixelIcon name="external" size={1} /></a>
+    <a href="/rss.xml" class="icon-btn" aria-label="RSS" title="RSS"><PixelIcon name="rss" size={2} /></a>
+    <a href="https://github.com/sahil0x01/prefill-learn" class="icon-btn" aria-label="Source on GitHub" title="Source on GitHub"><PixelIcon name="github" size={2} /></a>
   </div>
 </aside>

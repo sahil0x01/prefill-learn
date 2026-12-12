@@ -18,12 +18,14 @@ To see drafts in a production build: `SHOW_DRAFTS=1 npm run build`.
 
 ---
 
-## The model: series, parts, lessons
+## The model: series, parts, lessons, glossary
 
 ```
 Series   src/content/series/<series>.yaml             /<series>/
 └── Part     (listed in the series file)              /<series>/#part-<id>
     └── Lesson   src/content/lessons/<series>/012-slug.mdx    /<series>/slug/
+
+Term     src/content/glossary/kv-cache.md             /glossary/kv-cache/
 ```
 
 - **A series** is one long build with a finish line. Its YAML file has the title, tagline, summary,
@@ -34,6 +36,12 @@ Series   src/content/series/<series>.yaml             /<series>/
   lesson (`012a-...` or renumber files) without breaking any link.
 
 Lessons are ordered by their part (in the series file's order), then by file name.
+
+- **A lesson is an atomic note**: one idea, one thing built, one output. Read in order, the lessons
+  are the whole series.
+- **A glossary term** is one file with the term and a one-line definition, and optionally a longer
+  body. A lesson lists the terms it introduces in `terms`; the term's page lists those lessons, so a
+  term never names its lessons itself. Terms are shared by every series.
 
 ---
 
@@ -62,7 +70,7 @@ ready.
 | `goal` | no | What the reader can do after the lesson. Shown above the lesson. |
 | `build` | no | What runs at the end. Shown above the lesson. |
 | `minutes` | no | Reading and doing time. Summed per part and per series. |
-| `concepts` | no | Ideas the lesson introduces, shown as tags. |
+| `terms` | no | Glossary terms the lesson introduces, by file name: `[kv-cache, ttft]`. Shown as chips that link to the glossary. The build fails on a term with no file. |
 | `papers` | no | `title`, `url`, optional `authors`, `year`, `note`. Listed at the end of the lesson and on `/papers/`. |
 | `code` | no | A link to the code at the end of the lesson (a tag or commit). |
 | `date`, `updated` | no | Shown at the end of the lesson; `date` puts it in RSS. |
@@ -80,6 +88,7 @@ Every lesson can use these without importing them:
 | `<Figure caption="..." src={img}>` | A diagram. Pass an imported image as `src`, or put an inline `<svg>` inside. `wide` lets it spill past the text column. |
 | `<Paper title url authors year>` | A paper to read at this point, with an optional note inside. |
 | `<Checkpoint href="...">` | Where the code stands now. |
+| `<Term id="kv-cache" />` | A glossary term in running text: a link to its page, with the definition on hover. Put other words inside to change the text: `<Term id="kv-cache">the cache</Term>`. Works in term bodies too. |
 
 Code fences get a frame with a Copy button. Add a file name with `title`, and `output` to show a
 fence as terminal output:
@@ -103,11 +112,30 @@ Interactive figures can be Preact components (`.tsx`) used with `client:visible`
 
 ---
 
+## Writing a glossary term
+
+```bash
+cp templates/term.md src/content/glossary/kv-cache.md
+```
+
+| Field | Required | What it does |
+|---|---|---|
+| `term` | yes | The term as it is written in prose: `KV cache`. Sorted A to Z by this. |
+| `short` | yes | The one-line definition: the glossary list, hover text on chips and `<Term>`, search. |
+| `aliases` | no | Other names, e.g. `[time to first token]` for TTFT. Searched, and shown on the term's page. |
+| `see` | no | Related terms, by file name. |
+| `draft` | no | `true` keeps it out of the published site. Lessons that list it show it without a link. |
+
+Anything under the front matter is the term's longer explanation, shown on its page. Leave it empty
+when the one line is enough.
+
+---
+
 ## Reading
 
 - **Search** (`⌘K`, `Ctrl K` or `/`): full text with highlighted matches and links to sections, built by
-  Pagefind from lesson bodies. In `npm run dev` there is no index, so it matches titles, summaries,
-  concepts and headings from `/search-index.json`.
+  Pagefind from lessons and glossary terms. In `npm run dev` there is no index, so it matches
+  titles, summaries, terms, aliases and headings from `/search-index.json`.
 - **Keys**: `B` shows or hides the contents, `[` and `]` go to the previous and next lesson.
 - **Aa**: theme (Auto, Paper, Sepia, Dark, Nord, Terminal), text size and line length.
 - **Lessons** have "On this page", a link on every section heading, a reading position line and a
@@ -121,13 +149,15 @@ Settings and progress stay in the reader's `localStorage`. Nothing is sent anywh
 /                         the series and their lessons
 /<series>/                finish line, what you need, parts and lessons
 /<series>/<lesson>/       a lesson
+/glossary/                every term, A to Z
+/glossary/<term>/         a term, and the lessons that teach it
 /papers/                  every paper the lessons list
 /search-index.json        titles and headings, for the search palette
 /rss.xml                  new lessons (those with a `date`)
 /llms.txt                 a plain-text map of the series for agents
 ```
 
-Old URLs (`/search`, `/courses`, `/library` and so on) redirect to the home page.
+Old URLs (`/search`, `/courses`, `/library`, `/notes` and so on) redirect to the home page.
 
 ## Design
 
