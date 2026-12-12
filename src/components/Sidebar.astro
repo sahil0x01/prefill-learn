@@ -1,0 +1,60 @@
+---
+import PixelIcon from './PixelIcon.astro';
+import { allSeries, pad } from '../lib/series';
+
+const series = await allSeries();
+const here = Astro.url.pathname;
+const current = series.flatMap((s) => s.lessons).find((l) => l.url === here);
+const only = series.length === 1;
+---
+
+<aside class="side" id="side" aria-label="Contents" data-pagefind-ignore>
+  <div class="side__head">
+    <a href="/" class="logo">
+      <img src="/favicon.svg" alt="" width="20" height="20" />
+      <span>prefill</span><span class="logo__sub">learn</span>
+    </a>
+    <button class="icon-btn notch-sm" type="button" data-side-toggle aria-label="Hide contents (B)" title="Hide contents (B)">
+      <PixelIcon name="sidebar" size={2} />
+    </button>
+  </div>
+
+  <button class="side__search" type="button" data-search>
+    <PixelIcon name="search" size={2} />
+    <span>Search</span>
+    <kbd>⌘K</kbd>
+  </button>
+
+  <nav class="side__tree">
+    {series.map((s) => (
+      <details open={only || here.startsWith(s.url)} class="side__series">
+        <summary><PixelIcon name="chevron-down" size={1.5} />{s.data.title}</summary>
+        <a href={s.url} class:list={['side__link', { side__current: here === s.url }]} aria-current={here === s.url ? 'page' : undefined}>Overview</a>
+        {s.parts.filter((p) => p.lessons.length).map((p) => (
+          <details open={!current || current.part.id === p.id} class="side__part">
+            <summary><PixelIcon name="chevron-down" size={1.5} />{p.title}</summary>
+            <ol>
+              {p.lessons.map((l) => (
+                <li data-lesson-key={l.key}>
+                  <a href={l.url} class:list={['side__link', { side__current: here === l.url }]} aria-current={here === l.url ? 'page' : undefined}>
+                    <span class="pxcheck" aria-hidden="true"></span>
+                    <span class="side__n">{pad(l.n)}</span>
+                    <span>{l.data.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </details>
+        ))}
+      </details>
+    ))}
+  </nav>
+
+  <div class="side__foot">
+    <a href="/papers/" aria-current={here === '/papers/' ? 'page' : undefined}>Papers</a>
+    <a href="/rss.xml">RSS</a>
+    <a href="https://github.com/sahil0x01/prefill-learn">GitHub</a>
+    <a href="https://prefill.here">prefill.here</a>
+    <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">CC BY 4.0</a>
+  </div>
+</aside>

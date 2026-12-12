@@ -66,9 +66,9 @@ const lessons = defineCollection({
     /** A part id from the series file. */
     part: z.string(),
     /** What the reader can do after the lesson. */
-    goal: z.string(),
+    goal: z.string().optional(),
     /** What runs at the end: the hands-on output. */
-    build: z.string(),
+    build: z.string().optional(),
     minutes: z.number().int().positive().optional(),
     /** Ideas this lesson introduces, shown as chips. */
     concepts: z.array(z.string()).default([]),

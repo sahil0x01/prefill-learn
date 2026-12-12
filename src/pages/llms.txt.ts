@@ -7,8 +7,6 @@ export const GET: APIRoute = async ({ site }) => {
   const lines = [
     '# prefill learn',
     '',
-    '> Long, hands-on series on AI systems. Each series is split into parts; each lesson teaches one idea, has a goal and a hands-on build, and ends with output the reader can check.',
-    '',
   ];
   for (const s of series) {
     lines.push(`## ${s.data.title}`, '', `${base}${s.id}/ — ${s.data.tagline} Finish line: ${s.data.finish}`, '');

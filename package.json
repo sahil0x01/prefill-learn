@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && pagefind --site dist/client",
+    "build": "astro build && node scripts/index-search.mjs",
     "preview": "npm run build && astro preview",
     "astro": "astro",
     "search": "pagefind --site dist/client",

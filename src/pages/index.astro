@@ -1,278 +1,45 @@
 ---
 import Base from '../layouts/Base.astro';
 import PixelIcon from '../components/PixelIcon.astro';
-import SeriesCard from '../components/SeriesCard.astro';
-import { allSeries } from '../lib/series';
-import type { SpriteName } from '../lib/sprites';
+import LessonRows from '../components/LessonRows.astro';
+import { allSeries, pad, plural } from '../lib/series';
 
 const series = await allSeries();
-const main = series[0];
-
-const anatomy: [SpriteName, string, string][] = [
-  ['target', 'One goal', 'Each lesson teaches one idea and says up front what you can do at the end.'],
-  ['idea', 'The intuition first', 'Plain words and diagrams before symbols. Deep-learning ideas are explained as they come up.'],
-  ['sigma', 'Then the maths', 'Every formula is worked through, with the shapes of the tensors written down.'],
-  ['hammer', 'Build it', 'You type the code yourself, in small steps you can copy, run and check.'],
-  ['terminal', 'See it run', 'Every lesson ends with output you can compare with yours.'],
-  ['paper', 'Read the paper', 'The paper behind the idea, and which part of it to read now.'],
-];
 ---
 
 <Base>
-  <section class="hero">
-    <div class="hero__grid dot-grid" aria-hidden="true"></div>
-    <div class="container hero__inner">
-      <p class="kicker hero__kicker"><span class="tag">learn.prefill.here</span></p>
-      <h1 class="hero__title">Learn AI systems by building them<span class="block-cursor" aria-hidden="true"></span></h1>
-      <p class="hero__lead">
-        Long, hands-on series. Short lessons, one idea each, and every lesson ends with something that runs.
-      </p>
-      {main && (
-        <div class="hero__actions">
-          <span class="btn-wrap">
-            <a class="btn notch-sm" href={main.url}>
-              {main.data.title}
-              <PixelIcon name="arrow" size={2} />
-            </a>
-          </span>
-          <a href="#how" class="link hero__how">How a lesson works</a>
-        </div>
-      )}
-    </div>
-  </section>
+  <div class="page">
+    <h1 class="page__title">prefill learn<span class="block-cursor" aria-hidden="true"></span></h1>
 
-  <section class="container section" id="series" aria-labelledby="series-h">
-    <div class="section__head">
-      <h2 id="series-h" class="h2">Series</h2>
-      <p class="muted">{series.length === 1 ? 'One series so far. More follow when this one has its lessons.' : `${series.length} series.`}</p>
-    </div>
-    <div class="series-list">
-      {series.map((s) => <SeriesCard s={s} />)}
-      {series.length === 0 && <p class="empty">No series published yet.</p>}
-    </div>
-  </section>
-
-  <section class="container section" id="how" aria-labelledby="how-h">
-    <div class="section__head">
-      <h2 id="how-h" class="h2">How a lesson works</h2>
-      <p class="muted">The same shape every time, so you always know where you are.</p>
-    </div>
-    <ol class="anatomy">
-      {anatomy.map(([icon, title, text], i) => (
-        <li class="anatomy__item">
-          <div class="anatomy__top">
-            <span class="anatomy__icon"><PixelIcon name={icon} size={3} /></span>
-            <span class="mono anatomy__n">{String(i + 1).padStart(2, '0')}</span>
-          </div>
-          <h3>{title}</h3>
-          <p>{text}</p>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <section class="container section">
-    <div class="band notch">
-      <div class="band__dither dither-sparse" aria-hidden="true"></div>
-      <div class="band__body">
-        <h2 class="h2">Your progress stays in your browser</h2>
-        <p>
-          Mark a lesson as done and the series page remembers it. There is no account and nothing is sent anywhere.
-        </p>
+    {series.length === 0 && (
+      <div class="empty notch">
+        <span class="dither-sparse empty__art" aria-hidden="true"></span>
+        <p>Nothing published yet.</p>
+        {import.meta.env.DEV && <p class="muted">Copy <code>templates/series.yaml</code> into <code>src/content/series/</code> to begin.</p>}
       </div>
-      <a class="band__link" href="/papers/">
-        <PixelIcon name="paper" size={2} />
-        The reading list
-        <PixelIcon name="arrow" size={2} />
-      </a>
-    </div>
-  </section>
-</Base>
+    )}
 
-<style>
-  .hero {
-    position: relative;
-    overflow: hidden;
-    border-bottom: 1px solid var(--hair);
-  }
-  .hero__grid {
-    position: absolute;
-    inset: 0;
-    -webkit-mask-image: linear-gradient(to bottom, black, transparent 75%);
-    mask-image: linear-gradient(to bottom, black, transparent 75%);
-  }
-  .hero__inner {
-    position: relative;
-    padding-top: clamp(56px, 10vw, 104px);
-    padding-bottom: clamp(56px, 9vw, 96px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .hero__kicker {
-    margin-bottom: 22px;
-  }
-  .hero__title {
-    font-size: clamp(36px, 6vw, 60px);
-    line-height: 1.04;
-    font-weight: 650;
-    letter-spacing: -0.04em;
-    max-width: 14ch;
-    text-wrap: balance;
-  }
-  .hero__lead {
-    margin-top: 20px;
-    font-size: clamp(16px, 2vw, 18px);
-    line-height: 1.55;
-    color: var(--muted);
-    max-width: 34rem;
-    text-wrap: pretty;
-  }
-  .hero__actions {
-    margin-top: 32px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 16px 24px;
-  }
-  .hero__how {
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .section {
-    padding-top: clamp(48px, 7vw, 80px);
-  }
-  .section:last-child {
-    padding-bottom: clamp(56px, 8vw, 96px);
-  }
-  .section__head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px 24px;
-    margin-bottom: 24px;
-  }
-  .h2 {
-    font-size: clamp(24px, 3vw, 30px);
-    line-height: 1.15;
-    font-weight: 650;
-    letter-spacing: -0.03em;
-  }
-  .series-list {
-    display: grid;
-    gap: 32px;
-  }
-  .empty {
-    padding: 24px;
-    border: 1px dashed var(--hair);
-    color: var(--muted);
-  }
-  .anatomy {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-top: 1px solid var(--ink);
-    border-left: 1px solid var(--ink);
-  }
-  .anatomy__item {
-    padding: 20px 22px 24px;
-    border-right: 1px solid var(--ink);
-    border-bottom: 1px solid var(--ink);
-    background: var(--card);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .anatomy__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-  .anatomy__icon {
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    background: var(--side);
-  }
-  .anatomy__n {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .anatomy h3 {
-    font-size: 16px;
-    font-weight: 600;
-  }
-  .anatomy p {
-    font-size: 14px;
-    color: var(--muted);
-    line-height: 1.55;
-  }
-  .band {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 20px 40px;
-    padding: 32px 36px;
-    background: var(--ink);
-    color: var(--paper);
-    overflow: hidden;
-  }
-  .band__dither {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 38%;
-    background-color: var(--paper);
-    opacity: 0.12;
-  }
-  .band__body {
-    position: relative;
-    display: grid;
-    gap: 8px;
-  }
-  .band__body p {
-    color: color-mix(in srgb, var(--paper) 72%, transparent);
-    font-size: 15px;
-    max-width: 52ch;
-  }
-  .band__link {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    border: 1px solid var(--paper);
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-  .band__link:hover {
-    background: var(--paper);
-    color: var(--ink);
-  }
-  @media (max-width: 860px) {
-    .anatomy {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .band {
-      grid-template-columns: minmax(0, 1fr);
-      padding: 26px 22px;
-    }
-    .band__link {
-      justify-self: start;
-    }
-  }
-  @media (max-width: 520px) {
-    .anatomy {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-</style>
+    {series.map((s) => (
+      <section class="block" aria-labelledby={`${s.id}-h`}>
+        <header class="block__head">
+          <h2 id={`${s.id}-h`}><a href={s.url}>{s.data.title}</a></h2>
+          <p class="muted">{s.data.tagline}</p>
+        </header>
+        {s.lessons.length > 0 && (
+          <>
+            <div class="block__actions" data-progress={s.lessons.map((l) => l.key).join(' ')}>
+              <a class="btn notch-sm" href={s.lessons[0]!.url} data-continue={JSON.stringify(s.lessons.map((l) => [l.key, l.url, `${pad(l.n)} ${l.data.title}`]))}>
+                <span data-continue-label>Start</span>
+                <PixelIcon name="arrow" size={2} />
+              </a>
+              <span class="meter"><span></span></span>
+              <span class="count"><span data-progress-count>0</span> of {plural(s.lessons.length, 'lesson')}</span>
+            </div>
+            <LessonRows lessons={s.lessons.slice(0, 8)} />
+            {s.lessons.length > 8 && <a class="link" href={s.url}>All {s.lessons.length} lessons</a>}
+          </>
+        )}
+      </section>
+    ))}
+  </div>
+</Base>

@@ -1,41 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
-import PixelIcon from '../components/PixelIcon.astro';
 ---
 
-<Base title="Page not found" pagefind="ignore">
-  <section class="container nf">
-    <div class="nf__art dither" aria-hidden="true"></div>
-    <p class="kicker">404</p>
-    <h1>This page doesn't exist<span class="block-cursor" aria-hidden="true"></span></h1>
-    <p class="muted">The link may be old, or the lesson isn't published yet.</p>
-    <span class="btn-wrap">
-      <a href="/" class="btn notch-sm">Go to learn <PixelIcon name="arrow" size={2} /></a>
-    </span>
-  </section>
+<Base title="Page not found">
+  <div class="page">
+    <h1 class="page__title">Page not found<span class="block-cursor" aria-hidden="true"></span></h1>
+    <p class="page__lead">The link may be old, or the lesson isn't published yet.</p>
+    <p><button class="btn notch-sm" type="button" data-search>Search lessons</button></p>
+  </div>
 </Base>
-
-<style>
-  .nf {
-    padding-top: 88px;
-    padding-bottom: 120px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 14px;
-  }
-  .nf__art {
-    width: 64px;
-    height: 64px;
-    margin-bottom: 10px;
-  }
-  h1 {
-    font-size: clamp(28px, 5vw, 40px);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-  }
-  .btn-wrap {
-    margin-top: 14px;
-  }
-</style>

@@ -30,6 +30,7 @@ export default defineConfig({
     '/review': '/',
     '/updates': '/',
     '/bibliography': '/papers/',
+    '/search': '/',
     '/notes': '/',
     '/projects': '/',
     '/paths': '/',

@@ -1,11 +1,10 @@
 # prefill learn
 
-**Long, hands-on series on AI systems.** Short lessons, one idea each, and every lesson ends with
-something that runs. The first series builds an LLM inference engine from scratch, in Rust, on a GPU.
+A place for long, hands-on series. Everything on it is written by hand.
 
 Live at **https://learn.prefill.here**. Built with Astro, MDX, KaTeX and Pagefind, served as static
-files from a Cloudflare Worker. The look is the prefill apps' design: paper and ink, Geist, pixel
-corners and hard shadows.
+files from a Cloudflare Worker. It looks and works like prefill Notes: a sidebar, a command palette
+and a narrow reading column.
 
 ```bash
 npm install      # once
@@ -22,10 +21,9 @@ To see drafts in a production build: `SHOW_DRAFTS=1 npm run build`.
 ## The model: series, parts, lessons
 
 ```
-Series   src/content/series/inference-engine.yaml     /inference-engine/
-└── Part     (listed in the series file)              /inference-engine/#part-baseline
-    └── Lesson   src/content/lessons/inference-engine/012-kv-cache.mdx
-                                                      /inference-engine/kv-cache/
+Series   src/content/series/<series>.yaml             /<series>/
+└── Part     (listed in the series file)              /<series>/#part-<id>
+    └── Lesson   src/content/lessons/<series>/012-slug.mdx    /<series>/slug/
 ```
 
 - **A series** is one long build with a finish line. Its YAML file has the title, tagline, summary,
@@ -41,15 +39,18 @@ Lessons are ordered by their part (in the series file's order), then by file nam
 
 ## Writing a lesson
 
-Copy the template and edit it:
+Copy the empty templates and fill them in:
 
 ```bash
-cp src/content/lessons/inference-engine/000-lesson-template.mdx \
-   src/content/lessons/inference-engine/001-hello-gpu.mdx
+cp templates/series.yaml src/content/series/my-series.yaml
 ```
 
-The template is a draft: it shows in `npm run dev` and is never published. Set `draft: false` (or
-remove the line) when a lesson is ready.
+```bash
+mkdir -p src/content/lessons/my-series && cp templates/lesson.mdx src/content/lessons/my-series/001-first.mdx
+```
+
+A lesson with `draft: true` shows in `npm run dev` and is never published. Remove the line when it is
+ready.
 
 ### Front matter
 
@@ -58,8 +59,8 @@ remove the line) when a lesson is ready.
 | `title` | yes | The lesson title. |
 | `summary` | yes | One sentence for lists, search and RSS. |
 | `part` | yes | A part `id` from the series file. The build fails on an unknown part. |
-| `goal` | yes | What the reader can do after the lesson. Shown in the lesson card. |
-| `build` | yes | What runs at the end, the output that matters. Shown in the lesson card. |
+| `goal` | no | What the reader can do after the lesson. Shown above the lesson. |
+| `build` | no | What runs at the end. Shown above the lesson. |
 | `minutes` | no | Reading and doing time. Summed per part and per series. |
 | `concepts` | no | Ideas the lesson introduces, shown as tags. |
 | `papers` | no | `title`, `url`, optional `authors`, `year`, `note`. Listed at the end of the lesson and on `/papers/`. |
@@ -102,51 +103,38 @@ Interactive figures can be Preact components (`.tsx`) used with `client:visible`
 
 ---
 
-## Progress
+## Reading
 
-"Mark this lesson as done" saves to `localStorage` in the reader's browser. The series page, the site
-home and the lesson sidebar read it to show progress and a Continue button. Nothing is sent anywhere
-and there are no accounts.
+- **Search** (`⌘K`, `Ctrl K` or `/`): full text with highlighted matches and links to sections, built by
+  Pagefind from lesson bodies. In `npm run dev` there is no index, so it matches titles, summaries,
+  concepts and headings from `/search-index.json`.
+- **Keys**: `B` shows or hides the contents, `[` and `]` go to the previous and next lesson.
+- **Aa**: theme (Auto, Paper, Sepia, Dark, Nord, Terminal), text size and line length.
+- **Lessons** have "On this page", a link on every section heading, a reading position line and a
+  "Mark as done" button.
 
----
+Settings and progress stay in the reader's `localStorage`. Nothing is sent anywhere.
 
-## What is on the site
+## Pages
 
 ```
-/                         home: the series, how a lesson works
-/<series>/                series home: finish line, what you need, parts and lessons, progress
-/<series>/<lesson>/       a lesson: goal, build, explanation, code, output, papers, previous/next
-/papers/                  every paper the lessons read, in lesson order
-/search/                  Pagefind full-text search (title filter in dev)
+/                         the series and their lessons
+/<series>/                finish line, what you need, parts and lessons
+/<series>/<lesson>/       a lesson
+/papers/                  every paper the lessons list
+/search-index.json        titles and headings, for the search palette
 /rss.xml                  new lessons (those with a `date`)
 /llms.txt                 a plain-text map of the series for agents
 ```
 
-Old URLs from the earlier course/library layout (`/courses`, `/library`, `/glossary` and so on)
-redirect to the home page. Nothing had been published under them.
-
----
+Old URLs (`/search`, `/courses`, `/library` and so on) redirect to the home page.
 
 ## Design
 
-The same five colours as prefill Notes, Journal and Tasks, swapped as a set for dark mode:
-
-| Token | Light | Dark |
-|---|---|---|
-| `--paper` | `#f7f6f2` | `#151515` |
-| `--ink` | `#0b0b0b` | `#ece9e1` |
-| `--side` | `#efede7` | `#0e0e0e` |
-| `--muted` | `#5c5952` | `#a09c92` |
-| `--hair` | `#d6d3cb` | `#302f2c` |
-
-- Geist for text, Geist Mono for labels and code.
-- Pixel corners (`.notch`, `.notch-sm`), hard offset shadows, 1-bit dither, and pixel icons drawn
-  as ASCII grids in `src/lib/sprites.ts`.
-- Buttons press into their shadow; motion is stepped and turned off by `prefers-reduced-motion`.
-- The lesson reader has a sidebar of lessons (a drawer on phones and tablets), an "On this page"
-  list on wide screens, and text sized like the Notes editor.
-
-Tokens and shared pieces are in `src/styles/global.css`; each page keeps its own styles.
+Paper and ink, the same five colour tokens as Notes, Journal and Tasks; a theme swaps the five and
+everything else is mixed from them. Geist for text, Geist Mono for small details, pixel icons drawn
+as ASCII grids in `src/lib/sprites.ts`. The shell is in `src/layouts/Base.astro` and
+`src/components/Sidebar.astro`, its behaviour in `src/scripts/`, the styles in `src/styles/`.
 
 ---
 

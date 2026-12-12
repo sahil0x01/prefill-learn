@@ -19,7 +19,7 @@ export async function GET(context: APIContext) {
 
   return rss({
     title: 'prefill learn',
-    description: 'Long, hands-on series on AI systems.',
+    description: 'New lessons.',
     site: context.site ?? new URL('https://learn.prefill.here'),
     items,
     customData: '<language>en</language>',

@@ -4,32 +4,24 @@ import '@fontsource-variable/geist-mono';
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import PixelIcon from '../components/PixelIcon.astro';
-import { allSeries } from '../lib/series';
+import Sidebar from '../components/Sidebar.astro';
 
 interface Props {
   title?: string;
   description?: string;
-  /** Let Pagefind index this page's main content, or skip the page. */
-  pagefind?: 'body' | 'ignore';
-  /** Full-bleed pages (the lesson reader) manage their own width. */
-  bleed?: boolean;
-  /** Hide the site footer (the lesson reader has its own end). */
-  footer?: boolean;
+  /** Lesson pages mark their own article for Pagefind; every other page is left out of search. */
+  search?: boolean;
+  /** The trail shown in the top bar. */
+  crumbs?: { label: string; href?: string }[];
 }
-const {
-  title,
-  description = 'Long, hands-on series on AI systems. Short lessons, one idea each, and every lesson ends with something that runs.',
-  pagefind,
-  bleed = false,
-  footer = true,
-} = Astro.props;
-const fullTitle = title ? `${title} · prefill learn` : 'prefill learn';
+const { title, description = 'prefill learn', search = false, crumbs = [] } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const ORG_URL = 'https://prefill.here';
-const REPO_URL = 'https://github.com/sahil0x01/prefill-learn';
-const series = await allSeries();
-const here = Astro.url.pathname;
-const isCurrent = (href: string) => here === href || (href !== '/' && here.startsWith(href));
+const themes = ['auto', 'paper', 'sepia', 'dark', 'nord', 'terminal'];
+const groups = [
+  { pref: 'theme', label: 'Theme', options: themes.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)]) },
+  { pref: 'size', label: 'Text size', options: [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']] },
+  { pref: 'width', label: 'Line length', options: [['normal', 'Normal'], ['wide', 'Wide']] },
+];
 ---
 
 <!doctype html>
@@ -38,307 +30,93 @@ const isCurrent = (href: string) => here === href || (href !== '/' && here.start
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{fullTitle}</title>
+    <title>{title ? `${title} · prefill learn` : 'prefill learn'}</title>
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#f7f6f2" />
     <link rel="canonical" href={canonical} />
     <meta property="og:site_name" content="prefill learn" />
     <meta property="og:title" content={title ?? 'prefill learn'} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={title ? 'article' : 'website'} />
-    <meta name="theme-color" content="#F7F6F2" />
     <link rel="alternate" type="application/rss+xml" title="prefill learn" href="/rss.xml" />
-    <slot name="head" />
     <script is:inline>
+      // Before first paint, so the page doesn't flash the wrong theme or layout.
       try {
-        const t = localStorage.getItem('prefill:theme');
-        if (t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches))
-          document.documentElement.dataset.theme = 'dark';
+        const d = document.documentElement;
+        let t = localStorage.getItem('prefill:theme') || 'auto';
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'paper';
+        d.dataset.theme = t;
+        d.dataset.scheme = ['dark', 'nord', 'terminal'].includes(t) ? 'dark' : 'light';
+        d.dataset.size = localStorage.getItem('prefill:size') || 'm';
+        d.dataset.width = localStorage.getItem('prefill:width') || 'normal';
+        d.dataset.side = localStorage.getItem('prefill:side') || '';
       } catch {}
     </script>
   </head>
-  <body>
+  <body data-pagefind-ignore={search ? undefined : 'all'}>
     <a class="skip-link" href="#main">Skip to content</a>
-
-    <header class="site-header" data-pagefind-ignore>
-      <div class:list={['site-header__row', { container: !bleed }]}>
-        <div class="site-header__left">
-          <slot name="header-start" />
-          <a href="/" class="logo" aria-label="prefill learn home">
-            <img src="/favicon.svg" alt="" width="20" height="20" />
-            <span class="logo__word">prefill</span>
-            <span class="logo__sub">learn</span>
-          </a>
-        </div>
-        <nav class="site-nav" aria-label="Primary">
-          {series.slice(0, 2).map((s) => (
-            <a href={s.url} class="site-nav__link hide-sm" aria-current={isCurrent(s.url) ? 'page' : undefined}>
-              {s.data.title}
-            </a>
-          ))}
-          <a href="/papers/" class="site-nav__link hide-xs" aria-current={isCurrent('/papers/') ? 'page' : undefined}>Papers</a>
-          <a href="/search/" class="icon-btn notch-sm" aria-label="Search" title="Search">
-            <PixelIcon name="search" size={2} />
-          </a>
-          <button class="icon-btn notch-sm" id="theme" type="button" aria-label="Switch light or dark" title="Switch light or dark">
-            <PixelIcon name="moon" size={2} class="only-light" />
-            <PixelIcon name="sun" size={2} class="only-dark" />
+    <div class="app">
+      <Sidebar />
+      <div class="scrim" id="scrim" hidden></div>
+      <div class="pane">
+        <header class="bar-top" data-pagefind-ignore>
+          <button class="icon-btn notch-sm bar-top__menu" type="button" data-side-toggle aria-label="Contents (B)" title="Contents (B)">
+            <PixelIcon name="sidebar" size={2} />
           </button>
-          <a href={REPO_URL} class="icon-btn notch-sm" aria-label="Source on GitHub" title="Source on GitHub">
-            <svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
-          </a>
-        </nav>
-      </div>
-    </header>
-
-    <main
-      id="main"
-      class="site-main"
-      data-pagefind-body={pagefind === 'body' ? '' : undefined}
-      data-pagefind-ignore={pagefind === 'ignore' ? '' : undefined}
-    >
-      <slot />
-    </main>
-
-    {footer && (
-      <footer class="site-footer" data-pagefind-ignore>
-        <div class="container site-footer__row">
-          <a href={ORG_URL} class="logo" aria-label="prefill.here">
-            <img src="/favicon.svg" alt="" width="16" height="16" />
-            <span class="logo__word">prefill</span>
-          </a>
-          <nav class="site-footer__links" aria-label="Footer">
-            {series.map((s) => <a href={s.url}>{s.data.title}</a>)}
-            <a href="/papers/">Papers</a>
-            <a href="/rss.xml">RSS</a>
-            <a href={ORG_URL}>prefill.here</a>
-            <a href={REPO_URL}>GitHub</a>
+          <nav class="crumbs" aria-label="Breadcrumb">
+            {crumbs.map((c, i) => (
+              <>
+                {i > 0 && <span aria-hidden="true">›</span>}
+                {c.href ? <a href={c.href}>{c.label}</a> : <span aria-current="page">{c.label}</span>}
+              </>
+            ))}
           </nav>
+          <button class="icon-btn notch-sm" type="button" data-search aria-label="Search (Ctrl or Cmd K)" title="Search (⌘K)">
+            <PixelIcon name="search" size={2} />
+          </button>
+          <button class="icon-btn notch-sm aa" type="button" data-settings-toggle aria-label="Reading settings" title="Reading settings">Aa</button>
+          <div class="settings" id="settings" hidden>
+            {groups.map((g) => (
+              <div class="settings__group" role="group" aria-label={g.label}>
+                <p>{g.label}</p>
+                <div>
+                  {g.options.map(([value, label]) => (
+                    <button type="button" data-pref={g.pref} data-value={value} aria-pressed="false">{label}</button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </header>
+
+        <main id="main">
+          <slot />
+        </main>
+
+        <footer class="bar-status" data-pagefind-ignore>
+          <slot name="status"><span></span></slot>
+          <span class="bar-status__keys"><kbd>⌘K</kbd> search <kbd>B</kbd> contents</span>
+        </footer>
+      </div>
+    </div>
+
+    <dialog class="palette" id="palette" aria-label="Search lessons" data-pagefind-ignore>
+      <div class="palette__box">
+        <div class="palette__head">
+          <PixelIcon name="search" size={2} />
+          <input type="text" placeholder="Search lessons" aria-label="Search lessons" autocomplete="off" spellcheck="false" aria-controls="palette-list" />
+          <kbd>Esc</kbd>
         </div>
-        <div class="container">
-          <p class="site-footer__fine">
-            Writing is <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, code is
-            <a href={`${REPO_URL}/blob/main/LICENSE`}>MIT</a>. Reuse anything, just credit prefill.
-          </p>
-        </div>
-      </footer>
-    )}
+        <ol id="palette-list"></ol>
+        <p id="palette-note" role="status"></p>
+        <p class="palette__keys"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>↵</kbd> open</p>
+      </div>
+    </dialog>
 
     <script>
-      // Light and dark.
-      document.getElementById('theme')?.addEventListener('click', () => {
-        const root = document.documentElement;
-        const dark = root.dataset.theme !== 'dark';
-        if (dark) root.dataset.theme = 'dark';
-        else delete root.dataset.theme;
-        try { localStorage.setItem('prefill:theme', dark ? 'dark' : 'light'); } catch {}
-      });
-
-      // Copy buttons on code blocks.
-      document.addEventListener('click', async (e) => {
-        const btn = (e.target as Element).closest<HTMLButtonElement>('[data-copy]');
-        if (!btn) return;
-        const pre = btn.closest('.code')?.querySelector('pre');
-        if (!pre) return;
-        try {
-          await navigator.clipboard.writeText(pre.innerText.replace(/\n$/, ''));
-          btn.textContent = 'Copied';
-        } catch {
-          btn.textContent = 'Press Ctrl+C';
-          const range = document.createRange();
-          range.selectNodeContents(pre);
-          getSelection()?.removeAllRanges();
-          getSelection()?.addRange(range);
-        }
-        setTimeout(() => (btn.textContent = 'Copy'), 1400);
-      });
-
-      // Progress lives in this browser only.
-      const KEY = 'prefill-learn:done';
-      const read = (): Set<string> => {
-        try { return new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { return new Set(); }
-      };
-      const write = (s: Set<string>) => {
-        try { localStorage.setItem(KEY, JSON.stringify([...s])); } catch {}
-      };
-      const paint = () => {
-        const done = read();
-        document.querySelectorAll<HTMLElement>('[data-lesson-key]').forEach((el) => {
-          el.dataset.done = String(done.has(el.dataset.lessonKey!));
-        });
-        document.querySelectorAll<HTMLElement>('[data-progress]').forEach((el) => {
-          const keys = (el.dataset.progress ?? '').split(' ').filter(Boolean);
-          const n = keys.filter((k) => done.has(k)).length;
-          const pct = keys.length ? Math.round((n / keys.length) * 100) : 0;
-          el.style.setProperty('--p', `${pct}%`);
-          el.querySelectorAll<HTMLElement>('[data-progress-count]').forEach((c) => (c.textContent = String(n)));
-          el.querySelectorAll<HTMLElement>('[data-progress-pct]').forEach((c) => (c.textContent = `${pct}%`));
-          const blocks = el.querySelectorAll<HTMLElement>('.blocks > i');
-          const on = keys.length ? Math.round((n / keys.length) * blocks.length) : 0;
-          blocks.forEach((b, i) => b.classList.toggle('on', i < on));
-          el.dataset.started = String(n > 0);
-        });
-        document.querySelectorAll<HTMLAnchorElement>('[data-continue]').forEach((a) => {
-          const items = JSON.parse(a.dataset.continue ?? '[]') as [string, string, string][];
-          const next = items.find(([k]) => !done.has(k));
-          const any = items.some(([k]) => done.has(k));
-          if (!items.length) return;
-          if (next) {
-            a.href = next[1];
-            const label = a.querySelector('[data-continue-label]');
-            if (label && any) label.textContent = `Continue: ${next[2]}`;
-          } else {
-            const label = a.querySelector('[data-continue-label]');
-            if (label) label.textContent = 'Series finished. Start again';
-          }
-        });
-        document.querySelectorAll<HTMLButtonElement>('[data-toggle-done]').forEach((b) => {
-          const on = done.has(b.dataset.toggleDone!);
-          b.setAttribute('aria-pressed', String(on));
-          const label = b.querySelector('[data-toggle-label]');
-          if (label) label.textContent = on ? 'Done. Marked in this browser' : 'Mark this lesson as done';
-        });
-      };
-      document.addEventListener('click', (e) => {
-        const b = (e.target as Element).closest<HTMLButtonElement>('[data-toggle-done]');
-        if (!b) return;
-        const done = read();
-        const k = b.dataset.toggleDone!;
-        if (done.has(k)) done.delete(k);
-        else done.add(k);
-        write(done);
-        paint();
-      });
-      addEventListener('storage', (e) => { if (e.key === KEY) paint(); });
-      paint();
+      import '../scripts/app';
+      import '../scripts/search';
     </script>
   </body>
 </html>
-
-<style>
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    height: var(--header-h);
-    border-bottom: 1px solid var(--hair);
-    background: color-mix(in srgb, var(--paper) 92%, transparent);
-    backdrop-filter: blur(6px);
-  }
-  .site-header__row {
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-  .site-header__row:not(.container) {
-    padding: 0 16px 0 var(--gutter);
-  }
-  .site-header__left {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .logo img {
-    image-rendering: pixelated;
-  }
-  .logo__word {
-    font-size: 16px;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-  .logo__sub {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--muted);
-    border: 1px solid var(--hair);
-    padding: 2px 6px;
-    line-height: 1.2;
-  }
-  .site-nav {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .site-nav__link {
-    font-size: 13px;
-    color: var(--muted);
-    text-decoration: none;
-    padding: 6px 8px;
-  }
-  .site-nav__link:hover {
-    color: var(--ink);
-  }
-  .site-nav__link[aria-current='page'] {
-    color: var(--ink);
-    box-shadow: inset 0 -2px 0 var(--ink);
-  }
-  .site-nav .icon-btn + .icon-btn,
-  .site-nav .site-nav__link + .icon-btn {
-    margin-left: 2px;
-  }
-  :global(html[data-theme='dark'] .only-light),
-  :global(html:not([data-theme='dark']) .only-dark) {
-    display: none;
-  }
-  .site-main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .site-footer {
-    border-top: 1px solid var(--hair);
-    padding: 28px 0 36px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .site-footer__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px 32px;
-    color: var(--ink);
-  }
-  .site-footer__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
-  }
-  .site-footer__links a,
-  .site-footer__fine a {
-    color: var(--muted);
-    text-decoration: none;
-  }
-  .site-footer__links a:hover,
-  .site-footer__fine a:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
-  .site-footer__fine {
-    margin-top: 16px;
-    font-size: 12px;
-  }
-  @media (max-width: 760px) {
-    .hide-sm {
-      display: none;
-    }
-  }
-  @media (max-width: 420px) {
-    .hide-xs {
-      display: none;
-    }
-    .logo__sub {
-      display: none;
-    }
-  }
-</style>
