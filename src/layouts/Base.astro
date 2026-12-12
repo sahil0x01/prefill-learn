@@ -13,9 +13,32 @@ interface Props {
   search?: boolean;
   /** The trail shown in the top bar. */
   crumbs?: { label: string; href?: string }[];
+  /** schema.org data for this page, without @context. */
+  schema?: object | object[];
+  /** Keep the page out of search results. */
+  noindex?: boolean;
 }
-const { title, description = 'prefill learn', search = false, crumbs = [] } = Astro.props;
+const {
+  title,
+  description = 'Long, hands-on series about AI, written by hand: short lessons that each build one thing, a glossary and the papers behind them.',
+  search = false,
+  crumbs = [],
+  schema,
+  noindex = false,
+} = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/og.png', Astro.site);
+const trail = crumbs.length > 0 && {
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((c, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: c.label,
+    item: c.href ? new URL(c.href, Astro.site).href : canonical.href,
+  })),
+};
+const graph = [schema ?? [], trail || []].flat();
+const jsonLd = graph.length > 0 && JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
 const themes = ['auto', 'paper', 'sepia', 'dark', 'nord', 'terminal'];
 const groups = [
   { pref: 'theme', label: 'Theme', options: themes.map((t) => [t, t[0]!.toUpperCase() + t.slice(1)]) },
@@ -30,7 +53,8 @@ const groups = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>{title ? `${title} · prefill learn` : 'prefill learn'}</title>
+    <title>{title ? `${title} · prefill learn` : 'prefill learn: hands-on AI series, written by hand'}</title>
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f7f6f2" />
     <link rel="canonical" href={canonical} />
@@ -39,6 +63,11 @@ const groups = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={title ? 'article' : 'website'} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     <link rel="alternate" type="application/rss+xml" title="prefill learn" href="/rss.xml" />
     <script is:inline>
       // Before first paint, so the page doesn't flash the wrong theme or layout.

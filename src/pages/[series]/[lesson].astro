@@ -24,6 +24,18 @@ const fmt = (date: Date) => date.toLocaleDateString('en-GB', { day: 'numeric', m
 <Base
   title={`${d.title} · ${s.data.title}`}
   description={d.summary}
+  schema={{
+    '@type': 'TechArticle',
+    headline: d.title,
+    description: d.summary,
+    url: new URL(l.url, Astro.site).href,
+    datePublished: d.date?.toISOString(),
+    dateModified: (d.updated ?? d.date)?.toISOString(),
+    isPartOf: { '@type': 'CreativeWorkSeries', name: s.data.title, url: new URL(s.url, Astro.site).href },
+    author: { '@type': 'Organization', name: 'prefill', url: 'https://prefill.here/' },
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    position: l.n,
+  }}
   search
   crumbs={[{ label: s.data.title, href: s.url }, { label: l.part.title, href: `${s.url}#part-${l.part.id}` }, { label: `Lesson ${l.n}` }]}
 >

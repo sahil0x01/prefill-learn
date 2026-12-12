@@ -16,7 +16,7 @@ const hasBody = !!t.entry.body?.trim();
 const d = t.data;
 ---
 
-<Base title={d.term} description={d.short} search crumbs={[{ label: 'learn', href: '/' }, { label: 'Glossary', href: '/glossary/' }, { label: d.term }]}>
+<Base title={d.term} description={d.short} schema={{ '@type': 'DefinedTerm', name: d.term, alternateName: d.aliases, description: d.short, url: new URL(t.url, Astro.site).href, inDefinedTermSet: new URL('/glossary/', Astro.site).href }} search crumbs={[{ label: 'learn', href: '/' }, { label: 'Glossary', href: '/glossary/' }, { label: d.term }]}>
   <div class="page">
     <article data-pagefind-body>
       <header>

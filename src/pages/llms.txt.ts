@@ -8,6 +8,8 @@ export const GET: APIRoute = async ({ site }) => {
   const lines = [
     '# prefill learn',
     '',
+    '> Long, hands-on series about AI, written by hand. Each lesson builds one thing. Writing is CC BY 4.0, code is MIT.',
+    '',
   ];
   for (const s of series) {
     lines.push(`## ${s.data.title}`, '', `${base}${s.id}/ — ${s.data.tagline} Finish line: ${s.data.finish}`, '');

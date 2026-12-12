@@ -15,7 +15,7 @@ const groups = series.map((s) => ({
 const total = groups.reduce((t, g) => t + g.parts.reduce((u, p) => u + p.items.length, 0), 0);
 ---
 
-<Base title="Papers" crumbs={[{ label: 'learn', href: '/' }, { label: 'Papers' }]}>
+<Base title="Papers" description="The papers and posts to read alongside each lesson on prefill learn." noindex={total === 0} crumbs={[{ label: 'learn', href: '/' }, { label: 'Papers' }]}>
   <div class="page">
     <h1 class="page__title">Papers</h1>
     {total === 0 && <p class="muted">No papers yet.</p>}
